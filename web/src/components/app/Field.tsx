@@ -7,6 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
   type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
 } from "react";
 import { cn } from "./cn";
 
@@ -37,6 +38,17 @@ export function Select({ className, children, ...rest }: SelectProps) {
         className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
       />
     </span>
+  );
+}
+
+export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
+
+export function Textarea({ className, ...rest }: TextareaProps) {
+  return (
+    <textarea
+      className={cn(CONTROL, "h-auto min-h-[72px] resize-y py-2", className)}
+      {...rest}
+    />
   );
 }
 

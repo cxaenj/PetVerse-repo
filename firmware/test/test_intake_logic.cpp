@@ -345,6 +345,63 @@ TEST(clear_returns_to_ready) {
   CHECK(m.window.count() == 0);
 }
 
+TEST(inactivity_timeout_exits_active_tag) {
+  IntakeMachine m = shownMachine();
+  CHECK(m.state == State::PET_SHOWN);
+  CHECK(m.petId == 1);
+  m.onInactivityTimeout();
+  CHECK(m.state == State::READY);
+  CHECK(m.petId == 0);
+  CHECK(m.petName.empty());
+  CHECK(m.weightKg == 0.0f);
+}
+
+TEST(inactivity_timeout_during_weighing_exits_tag) {
+  IntakeMachine m = shownMachine();
+  m.onSample(4.3f);
+  CHECK(m.state == State::WEIGHING);
+  m.onInactivityTimeout();
+  CHECK(m.state == State::READY);
+  CHECK(m.petId == 0);
+  CHECK(m.weightKg == 0.0f);
+}
+
+TEST(inactivity_timeout_ignored_while_saving) {
+  IntakeMachine m = shownMachine();
+  feedStable(m, 4.3f);
+  CHECK(m.onConfirm("petverse-01", 1));
+  CHECK(m.state == State::SAVING);
+  m.onInactivityTimeout();
+  CHECK(m.state == State::SAVING);
+  CHECK(m.petId == 1);
+}
+
+TEST(unsteady_cat_locks_with_dynamic_averaging) {
+  IntakeMachine m = shownMachine();
+  // Feed 15 samples with +/- 0.08kg jitter (exceeds tight 0.05kg tolerance, so remains WEIGHING)
+  const float jitter[4] = {0.08f, -0.07f, 0.06f, -0.08f};
+  for (int i = 0; i < 15; i++) {
+    m.onSample(4.30f + jitter[i % 4]);
+  }
+  CHECK(m.state == State::WEIGHING);
+
+  // On the 16th sample, activeSamples >= 16 and dynamicStable(0.12f) triggers STABLE!
+  m.onSample(4.30f + jitter[15 % 4]);
+  CHECK(m.state == State::STABLE);
+  CHECK(std::fabs(m.weightKg - 4.30f) < 0.10f);
+}
+
+TEST(force_stable_allows_instant_lock_during_weighing) {
+  IntakeMachine m = shownMachine();
+  m.onSample(4.32f);
+  m.onSample(4.28f);
+  CHECK(m.state == State::WEIGHING);
+  CHECK(m.forceStable());
+  CHECK(m.state == State::STABLE);
+  CHECK(m.onConfirm("petverse-01", 1));
+  CHECK(m.state == State::SAVING);
+}
+
 int main() {
   RUN(eight_samples_around_4_30_are_stable);
   RUN(fewer_than_eight_samples_are_not_stable);
@@ -370,6 +427,11 @@ int main() {
   RUN(carrier_mode_survives_until_new_scan);
   RUN(negative_weights_never_reach_stable_in_machine);
   RUN(clear_returns_to_ready);
+  RUN(inactivity_timeout_exits_active_tag);
+  RUN(inactivity_timeout_during_weighing_exits_tag);
+  RUN(inactivity_timeout_ignored_while_saving);
+  RUN(unsteady_cat_locks_with_dynamic_averaging);
+  RUN(force_stable_allows_instant_lock_during_weighing);
 
   std::printf("\n%d checks, %d failed\n", g_checks, g_failures);
   return g_failures == 0 ? 0 : 1;

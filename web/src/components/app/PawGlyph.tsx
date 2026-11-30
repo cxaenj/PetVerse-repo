@@ -21,7 +21,7 @@ const MAIN_PAD =
   "M12 11.6c-2.9 0-6 2.9-6 5.8 0 1.8 1.3 2.9 3 2.9 1.1 0 2-.6 3-.6s1.9.6 3 .6c1.7 0 3-1.1 3-2.9 0-2.9-3.1-5.8-6-5.8Z";
 
 export function pawLabel(count: number, stable: boolean): string {
-  if (stable) return "Stable";
+  if (stable) return "Ready to save";
   const n = Math.max(0, Math.min(8, Math.round(count)));
   return `Steady, ${n} of 8 samples`;
 }
@@ -65,7 +65,7 @@ export function PawGlyph({ count, stable, size = 24, withLabel = false, classNam
       {svg}
       <span aria-hidden="true" className={stable ? "font-medium text-ink" : "text-muted"}>
         {stable ? (
-          "Stable"
+          "Ready to save"
         ) : (
           <>
             Steady, <span data-num>{n}</span> of 8 samples

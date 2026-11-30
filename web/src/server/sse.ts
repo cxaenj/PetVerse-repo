@@ -1,4 +1,4 @@
-import { subscribe, type BusEvent } from "@/lib/bus";
+import { getInitialEvents, subscribe, type BusEvent } from "@/lib/bus";
 
 export const PING_MS = 15_000;
 
@@ -41,6 +41,10 @@ export function sseResponse(req: Request, project: (e: BusEvent) => object | nul
         }
       };
       send(": connected\n\n");
+      for (const ev of getInitialEvents()) {
+        const out = project(ev);
+        if (out) send(`data: ${JSON.stringify(out)}\n\n`);
+      }
       if (req.signal.aborted) cleanup();
       else req.signal.addEventListener("abort", onAbort, { once: true });
     },

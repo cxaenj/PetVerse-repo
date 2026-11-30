@@ -144,7 +144,7 @@ async function scan(o: Options, uid: string): Promise<Reply> {
   const b = r.body as Partial<ScanFound> & { unknown?: boolean; uid?: string };
   const tail = r.status === 200
     ? `${b.name} (${b.species}) visit ${b.visit_id}${b.last_weight_kg != null ? `, last ${kg(b.last_weight_kg)}` : ""}`
-    : r.status === 404 ? `unknown tag ${b.uid ?? uid}` : errText(r);
+    : r.status === 404 ? `unknown tag ${b.uid ?? uid} - register` : errText(r);
   console.log(`→ scan ${uid}  ← ${r.status} ${tail}`);
   return r;
 }

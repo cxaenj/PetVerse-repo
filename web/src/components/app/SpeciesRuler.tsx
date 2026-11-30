@@ -1,6 +1,6 @@
 import { cn } from "./cn";
 
-export type Species = "cat" | "dog" | "other";
+export type Species = "cat" | "dog";
 
 export type SpeciesRulerProps = {
   species: Species;
@@ -16,7 +16,7 @@ export function rulerScale(species: Species): Scale {
     : { max: 50, step: 2.5, labelEvery: 10, name: "Dog scale 0–50 kg" };
 }
 
-/** Horizontal weight ruler sized for the pet's species, with a flat teal marker at the weight. */
+/** Horizontal weight ruler sized for the pet's species, with an accent marker at the weight. */
 export function SpeciesRuler({ species, weightKg, className }: SpeciesRulerProps) {
   const scale = rulerScale(species);
   const ticks: number[] = [];

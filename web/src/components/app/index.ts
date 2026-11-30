@@ -7,7 +7,7 @@ export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export { DataTable, type DataTableProps, type DataTableColumn } from "./DataTable";
 export { PageHeader, type PageHeaderProps } from "./PageHeader";
 export { Button, buttonClass, type ButtonProps, type ButtonVariant, type ButtonSize } from "./Button";
-export { Field, Input, Select, type FieldProps, type InputProps, type SelectProps } from "./Field";
+export { Field, Input, Select, Textarea, type FieldProps, type InputProps, type SelectProps, type TextareaProps } from "./Field";
 export { Card, type CardProps } from "./Card";
 export { SpeciesIcon, type SpeciesIconProps } from "./SpeciesIcon";
 export { BrandMark } from "./BrandMark";

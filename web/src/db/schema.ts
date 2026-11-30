@@ -5,7 +5,7 @@ const now = () => new Date().toISOString();
 export const pets = sqliteTable("pets", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
-  species: text("species", { enum: ["cat", "dog", "other"] }).notNull(),
+  species: text("species", { enum: ["cat", "dog"] }).notNull(),
   breed: text("breed"),
   sex: text("sex", { enum: ["male", "female", "unknown"] }).notNull().default("unknown"),
   birthdate: text("birthdate"),

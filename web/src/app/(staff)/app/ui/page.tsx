@@ -29,7 +29,7 @@ const ROWS: Row[] = [
   { id: 2, name: "Bantay", species: "dog", breed: "Aspin", last: 18.65, seen: "09:31", status: "saved" },
   { id: 3, name: "Kuting", species: "cat", breed: "Siamese mix", last: null, seen: "09:12", status: "pending" },
   { id: 4, name: "Choco", species: "dog", breed: "Aspin", last: 11.2, seen: "08:58", status: "failed" },
-  { id: 5, name: "Pipay", species: "other", breed: "Rabbit", last: 1.84, seen: "08:40", status: "saved" },
+  { id: 5, name: "Pipay", species: "dog", breed: "Pomeranian", last: 1.84, seen: "08:40", status: "saved" },
 ];
 
 const STATUS = {
@@ -199,7 +199,7 @@ export default function UiKitPage() {
           <Button size="sm">Small</Button>
           <Button disabled>Disabled</Button>
           <span className="ml-2 flex items-center gap-3 text-sm text-muted">
-            <SpeciesIcon species="cat" /> <SpeciesIcon species="dog" /> <SpeciesIcon species="other" />
+            <SpeciesIcon species="cat" /> <SpeciesIcon species="dog" />
           </span>
         </div>
       </Section>

@@ -16,13 +16,23 @@ export async function readJson(req: Request): Promise<unknown | null> {
   }
 }
 
+function cleanIssueMessage(issue?: { path?: readonly PropertyKey[]; message?: string }): string {
+  if (!issue) return "invalid body";
+  const path = (issue.path ?? []).join(".");
+  const msg = issue.message ?? "invalid body";
+  if (msg.includes("Invalid input:") || msg.includes("expected ") || msg.includes("received null")) {
+    const fieldName = path ? path.replace(/_/g, " ") : "field";
+    return `Invalid value for ${fieldName}.`;
+  }
+  return path.length ? `${path}: ${msg}` : msg;
+}
+
 /** Validate with a Zod schema; returns data or a 400 Response. */
 export function validate<T>(schema: ZodType<T>, body: unknown): { data: T } | { response: Response } {
   const r = schema.safeParse(body);
   if (r.success) return { data: r.data };
   const issue = r.error.issues[0];
-  const where = issue?.path.length ? `${issue.path.join(".")}: ` : "";
-  return { response: apiError(400, `${where}${issue?.message ?? "invalid body"}`) };
+  return { response: apiError(400, cleanIssueMessage(issue)) };
 }
 
 /** Shared preamble for device endpoints: JSON body, device key for its device_id, then schema. */

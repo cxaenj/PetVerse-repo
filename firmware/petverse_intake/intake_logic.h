@@ -52,6 +52,18 @@ class StabilityWindow {
   // Full window, all settled, and heavy enough to be a pet (never true for zero or negative).
   bool stable() const { return count() == STABLE_SAMPLES && mean() >= MIN_WEIGHT_KG; }
 
+  // Dynamic animal stability check for moving/unsteady pets:
+  // Requires at least 6 of 8 samples within dynamic tolerance (ignoring occasional paw twitches)
+  bool dynamicStable(float dynamicTol = 0.12f) const {
+    if (size_ < STABLE_SAMPLES || mean() < MIN_WEIGHT_KG) return false;
+    const float m = mean();
+    int within = 0;
+    for (int i = 0; i < size_; i++) {
+      if (std::fabs(buf_[i] - m) <= dynamicTol) within++;
+    }
+    return within >= 6;
+  }
+
  private:
   float buf_[STABLE_SAMPLES] = {0};
   int head_ = 0;
@@ -102,6 +114,7 @@ class IntakeMachine {
   uint32_t seq = 0;           // saves started this boot
   TareMode tareMode = TareMode::EMPTY;
   StabilityWindow window;
+  int activeSamples = 0;
 
   bool weighingState() const {
     return state == State::PET_SHOWN || state == State::WEIGHING || state == State::STABLE;
@@ -136,14 +149,41 @@ class IntakeMachine {
   void onSample(float kg) {
     if (!weighingState()) return;
     window.push(kg);
+
+    if (kg >= MIN_WEIGHT_KG) {
+      activeSamples++;
+    } else {
+      activeSamples = 0;
+    }
+
+    // 1. Calm lock: tight tolerance (<= 50g) settles in 8 samples (<1s)
     if (window.stable()) {
       weightKg = window.mean();
       state = State::STABLE;
       return;
     }
+
+    // 2. Dynamic animal lock: unsteady cat fidgeting/moving on the scale
+    // After pet presence accumulates (16+ samples, ~1.5-2s), use dynamic motion tolerance
+    if (activeSamples >= 16 && window.dynamicStable(0.12f)) {
+      weightKg = window.mean();
+      state = State::STABLE;
+      return;
+    }
+
     weightKg = kg;
     if (state == State::PET_SHOWN && kg < MIN_WEIGHT_KG) return;
     state = State::WEIGHING;
+  }
+
+  // Force-stable: allow staff to instantly lock and save an uncooperative/moving cat
+  bool forceStable() {
+    if (state == State::WEIGHING && window.size() > 0 && window.mean() >= MIN_WEIGHT_KG) {
+      weightKg = window.mean();
+      state = State::STABLE;
+      return true;
+    }
+    return false;
   }
 
   // Short button press. STABLE starts a new save; FAILED retries with the same id.
@@ -184,10 +224,16 @@ class IntakeMachine {
     state = State::READY;
   }
 
+  // Inactivity timeout: drops the active pet session and returns to READY. Ignored while saving.
+  void onInactivityTimeout() {
+    onClear();
+  }
+
  private:
   void resetWeight() {
     window.clear();
     weightKg = 0.0f;
+    activeSamples = 0;
     measurementId.clear();
     tareMode = TareMode::EMPTY;
   }

@@ -13,8 +13,8 @@ export function PageHeader({ title, description, actions, className }: PageHeade
   return (
     <header className={cn("mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3", className)}>
       <div className="min-w-0">
-        <h1 className="text-2xl font-medium leading-8 tracking-[-0.01em] text-ink">{title}</h1>
-        {description ? <p className="mt-1 max-w-[65ch] text-sm text-muted">{description}</p> : null}
+        <h1 className="text-[40px] font-normal leading-none tracking-[-0.04em] text-ink md:text-[52px]">{title}</h1>
+        {description ? <p className="mt-3 max-w-[65ch] text-[15px] text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>

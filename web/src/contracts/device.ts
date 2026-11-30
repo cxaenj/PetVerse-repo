@@ -40,7 +40,7 @@ export const ScanSchema = z.object({
 });
 export type Scan = z.infer<typeof ScanSchema>;
 
-export const SpeciesSchema = z.enum(["cat", "dog", "other"]);
+export const SpeciesSchema = z.enum(["cat", "dog"]);
 export type Species = z.infer<typeof SpeciesSchema>;
 
 export type ScanFound = {

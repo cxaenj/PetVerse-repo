@@ -4,17 +4,22 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-bg: #f6f4ef;
-  --color-surface: #ece9e2;
-  --color-panel: #fbfaf7;
-  --color-ink: #1b1a17;
-  --color-muted: #5e5a53;
-  --color-line: rgb(27 26 23 / 0.12);
-  --color-accent: #0f766e;
-  --color-accent-ink: #f6f4ef;
+  --color-bg: #fff0dc;
+  --color-surface: #f5e4cd;
+  --color-panel: #fff8f0;
+  --color-ink: #401e20;
+  --color-muted: #785356;
+  --color-line: rgb(64 30 32 / 0.12);
+  --color-accent: #ca184d;
+  --color-accent-ink: #fff0dc;
   --color-ok: #15803d;
   --color-warn: #b45309;
   --color-bad: #b91c1c;
+  --color-deep: #2b1315;
+  --color-deep-ink: #fff0dc;
+  --color-deep-muted: #b99a90;
+  --color-deep-line: rgb(255 240 220 / 0.12);
+  --color-deep-raise: #3a1d20;
   --font-sans: "Chivo", system-ui, sans-serif;
   --font-mono: "Chivo Mono", ui-monospace, Menlo, monospace;
   --radius-sm: 6px;
@@ -22,17 +27,19 @@
 }
 
 [data-theme="dark"] {
-  --color-bg: #1b1a17;
-  --color-surface: #272623;
-  --color-panel: #22211e;
-  --color-ink: #f6f4ef;
-  --color-muted: #9a9994;
-  --color-line: rgb(246 244 239 / 0.12);
-  --color-accent: #2bb3a6;
-  --color-accent-ink: #1b1a17;
+  --color-bg: #401e20;
+  --color-surface: #572e31;
+  --color-panel: #4d272a;
+  --color-ink: #fff0dc;
+  --color-muted: #cbb3a3;
+  --color-line: rgb(255 240 220 / 0.14);
+  --color-accent: #e6396f;
+  --color-accent-ink: #fff0dc;
   --color-ok: #4ade80;
   --color-warn: #fbbf24;
   --color-bad: #f87171;
+  --color-deep: #241012;
+  --color-deep-raise: #34191c;
 }
 
 html { background: var(--color-bg); color: var(--color-ink); }
@@ -40,3 +47,38 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 [data-num] { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Liquid glass: functional layer only (nav, tab bar, floating controls), never cards.
+   The one place blur is allowed. Flat tint plus inset specular edges; no gradients. */
+:root {
+  --glass-tint: rgb(255 248 240 / 0.55);
+  --glass-edge: rgb(255 255 255 / 0.7);
+  --glass-rim: rgb(64 30 32 / 0.08);
+  --glass-drop: 0 8px 28px rgb(64 30 32 / 0.12), 0 1px 3px rgb(64 30 32 / 0.08);
+}
+[data-theme="dark"] {
+  --glass-tint: rgb(87 46 49 / 0.5);
+  --glass-edge: rgb(255 240 220 / 0.22);
+  --glass-rim: rgb(0 0 0 / 0.3);
+  --glass-drop: 0 8px 28px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
+}
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(14px) saturate(180%); /* design-lint-disable-line */
+  backdrop-filter: blur(14px) saturate(180%); /* design-lint-disable-line */
+  border: 1px solid var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -1px 0 var(--glass-rim), inset 1px 0 0 var(--glass-edge), var(--glass-drop);
+}
+.glass-clear {
+  background: rgb(255 255 255 / 0.18);
+  -webkit-backdrop-filter: blur(6px) saturate(160%); /* design-lint-disable-line */
+  backdrop-filter: blur(6px) saturate(160%); /* design-lint-disable-line */
+  border: 1px solid rgb(255 255 255 / 0.45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 4px 16px rgb(0 0 0 / 0.18);
+}
+.glass-press { transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.3), background-color 150ms; }
+.glass-press:active { transform: scale(0.94); }
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--color-panel); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
+  .glass-clear { background: rgb(64 30 32 / 0.7); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
+}
