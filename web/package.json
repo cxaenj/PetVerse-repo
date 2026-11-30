@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx src/db/seed.ts",
-    "fake-device": "tsx scripts/fake-device.ts"
+    "fake-device": "tsx scripts/fake-device.ts",
+    "lint:design": "node scripts/design-lint.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",
