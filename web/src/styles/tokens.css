@@ -86,9 +86,14 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
   border: 1px solid rgb(255 255 255 / 0.45);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 4px 16px rgb(0 0 0 / 0.18);
 }
-.glass-press { transition: transform var(--spring-snappy-duration) var(--spring-snappy), background-color 150ms var(--ease-default); }
+/* Direct-touch feedback uses SwiftUI's interactiveSpring (settles in ~210ms), not a presentation spring. */
+.glass-press { transition: transform var(--spring-interactive-duration) var(--spring-interactive), background-color 120ms var(--ease-out); }
 .glass-press:active { transform: scale(0.94); }
 @media (prefers-reduced-transparency: reduce) {
   .glass { background: var(--color-panel); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
   .glass-clear { background: rgb(64 30 32 / 0.7); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
 }
+
+/* Route loading state: invisible for the first 150ms so fast navigations never flash it. */
+@keyframes route-wait-in { from { opacity: 0; } }
+.route-wait { animation: route-wait-in 160ms var(--ease-out) 150ms backwards; }

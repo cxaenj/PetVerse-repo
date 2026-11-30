@@ -3,20 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Pencil, Plus, Search, X } from "lucide-react";
-import {
+import { ArrowUpRight, Check, Nfc, Pencil, Plus, Search, X } from "lucide-react";
+import { Pagination, usePagination,
   Button,
   Card,
-  DataTable,
+  cn,
   EmptyState,
   Field,
   Input,
-  Num,
   PageHeader,
   Select,
   SpeciesIcon,
   Textarea,
-  type DataTableColumn,
 } from "@/components/app";
 
 type PetItem = {
@@ -52,6 +50,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
   const searchParams = useSearchParams();
   const [pets, setPets] = useState<PetItem[]>(initialPets);
   const [query, setQuery] = useState("");
+  const [species, setSpecies] = useState<"all" | "cat" | "dog">("all");
   const [showAdd, setShowAdd] = useState(false);
 
   useEffect(() => {
@@ -227,105 +226,63 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
     }
   };
 
-  const columns: DataTableColumn<PetItem>[] = [
-    {
-      key: "name",
-      header: "Pet",
-      render: (r) => (
-        <Link
-          href={`/app/pets/${r.id}`}
-          className="flex items-center gap-2 font-medium text-ink hover:text-accent"
-        >
-          <SpeciesIcon species={r.species} className="h-4 w-4 text-accent" />
-          <span>{r.name}</span>
-        </Link>
-      ),
-    },
-    {
-      key: "species",
-      header: "Species / Breed",
-      render: (r) => (
-        <span className="text-muted">
-          <span className="capitalize text-ink">{r.species}</span>
-          {r.breed ? ` · ${r.breed}` : ""}
-        </span>
-      ),
-    },
-    {
-      key: "owner_name",
-      header: "Owner",
-      render: (r) => (
-        <span className="text-ink">
-          {r.owner_name || "—"}
-          {r.owner_phone ? (
-            <span className="ml-1 text-xs text-muted">({r.owner_phone})</span>
-          ) : null}
-        </span>
-      ),
-    },
-    {
-      key: "tags",
-      header: "NFC Tag",
-      render: (r) =>
-        r.tag_uids.length > 0 ? (
-          <span data-num className="font-mono text-xs text-ink">
-            {r.tag_uids.join(", ")}
-          </span>
-        ) : (
-          <span className="text-xs text-muted">Unassigned</span>
-        ),
-    },
-    {
-      key: "last_weight_kg",
-      header: "Last weight",
-      align: "right",
-      render: (r) => <Num value={r.last_weight_kg} unit="kg" digits={2} />,
-    },
-    {
-      key: "actions",
-      header: "Actions",
-      align: "right",
-      render: (r) => (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => startEditing(r)}
-            aria-label={`Edit ${r.name}`}
-          >
-            <Pencil className="h-3.5 w-3.5" />
-            Edit
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const cats = pets.filter((p) => p.species === "cat").length;
+  const dogs = pets.length - cats;
+  const shown = species === "all" ? filtered : filtered.filter((p) => p.species === species);
+  const pager = usePagination(shown, 12);
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Pets"
-        description="Registered clinic patients, NFC tags, and latest recorded weights."
+        description="Registered patients, their RFID tags and latest weights. Open a card for visits and weight history."
         actions={
-          <Button
-            variant={showAdd ? "ghost" : "primary"}
-            onClick={() => {
-              setEditingPet(null);
-              setShowAdd((s) => !s);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            {showAdd ? "Cancel" : "Add pet"}
-          </Button>
+          <div className="flex items-end gap-5">
+            <div className="flex items-end gap-3">
+              <p className="flex items-baseline gap-1.5">
+                <span data-num className="text-[52px] font-light leading-none tracking-[-0.04em] text-ink">
+                  {pets.length}
+                </span>
+                <span className="text-sm text-muted">{pets.length === 1 ? "pet" : "pets"}</span>
+              </p>
+              <div className="flex flex-col gap-1 pb-1">
+                {([["cat", cats], ["dog", dogs]] as const).map(([k, n]) => (
+                  <span key={k} className="flex items-center gap-1.5 text-xs text-muted">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "grid size-5 place-items-center rounded-full",
+                        k === "cat" ? "bg-ink text-bg" : "border border-ink/30 text-ink",
+                      )}
+                    >
+                      <SpeciesIcon species={k} size={11} className="shrink-0" />
+                    </span>
+                    <span data-num className="text-ink">{n}</span> {k === "cat" ? (n === 1 ? "cat" : "cats") : n === 1 ? "dog" : "dogs"}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <Button
+              className="h-11! rounded-full! px-5!"
+              variant={showAdd ? "secondary" : "primary"}
+              onClick={() => {
+                setEditingPet(null);
+                setShowAdd((s) => !s);
+              }}
+            >
+              {showAdd ? <X className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              {showAdd ? "Cancel" : "Add pet"}
+            </Button>
+          </div>
         }
       />
 
       {showAdd ? (
-        <Card title="Add new pet">
+        <Card title="Add new pet" className="overflow-hidden rounded-[26px]!">
           <form onSubmit={handleCreate} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Name" id="pet-name">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={addName}
                   onChange={(e) => setAddName(e.target.value)}
                   required
@@ -333,7 +290,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Species" id="pet-species">
-                <Select
+                <Select className="h-11! rounded-full! pl-4!"
                   value={addSpecies}
                   onChange={(e) => setAddSpecies(e.target.value as "cat" | "dog")}
                 >
@@ -342,14 +299,14 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 </Select>
               </Field>
               <Field label="Breed" id="pet-breed">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={addBreed}
                   onChange={(e) => setAddBreed(e.target.value)}
                   placeholder="e.g. Puspin"
                 />
               </Field>
               <Field label="Sex" id="pet-sex">
-                <Select
+                <Select className="h-11! rounded-full! pl-4!"
                   value={addSex}
                   onChange={(e) => setAddSex(e.target.value as "male" | "female" | "unknown")}
                 >
@@ -362,7 +319,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Owner Name" id="pet-owner">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={addOwnerName}
                   onChange={(e) => setAddOwnerName(e.target.value)}
                   placeholder="Owner name"
@@ -370,7 +327,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Owner Phone" id="pet-phone">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   type="tel"
                   value={addOwnerPhone}
                   onChange={(e) => setAddOwnerPhone(e.target.value)}
@@ -378,7 +335,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Birthdate" id="pet-birthdate">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   type="date"
                   value={addBirthdate}
                   onChange={(e) => setAddBirthdate(e.target.value)}
@@ -387,7 +344,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
             </div>
 
             <Field label="Notes" id="pet-notes">
-              <Textarea
+              <Textarea className="rounded-[18px]! px-4!"
                 value={addNotes}
                 onChange={(e) => setAddNotes(e.target.value)}
                 placeholder="Clinic notes, temperament, allergies..."
@@ -398,10 +355,10 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
             {err ? <p className="text-xs text-bad">{err}</p> : null}
 
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="ghost" onClick={() => setShowAdd(false)}>
+              <Button className="h-10! rounded-full! px-4!" type="button" variant="ghost" onClick={() => setShowAdd(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy}>
+              <Button className="h-10! rounded-full! px-4!" type="submit" disabled={busy}>
                 {busy ? "Saving..." : "Save pet"}
               </Button>
             </div>
@@ -410,11 +367,11 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
       ) : null}
 
       {editingPet ? (
-        <Card title={`Edit pet: ${editingPet.name}`}>
+        <Card title={`Edit pet: ${editingPet.name}`} className="overflow-hidden rounded-[26px]!">
           <form onSubmit={handleUpdate} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Name" id="edit-pet-name">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   required
@@ -422,7 +379,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Species" id="edit-pet-species">
-                <Select
+                <Select className="h-11! rounded-full! pl-4!"
                   value={editSpecies}
                   onChange={(e) => setEditSpecies(e.target.value as "cat" | "dog")}
                 >
@@ -431,14 +388,14 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 </Select>
               </Field>
               <Field label="Breed" id="edit-pet-breed">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={editBreed}
                   onChange={(e) => setEditBreed(e.target.value)}
                   placeholder="e.g. Puspin"
                 />
               </Field>
               <Field label="Sex" id="edit-pet-sex">
-                <Select
+                <Select className="h-11! rounded-full! pl-4!"
                   value={editSex}
                   onChange={(e) => setEditSex(e.target.value as "male" | "female" | "unknown")}
                 >
@@ -451,7 +408,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
 
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Owner Name" id="edit-pet-owner">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   value={editOwnerName}
                   onChange={(e) => setEditOwnerName(e.target.value)}
                   placeholder="Owner name"
@@ -459,7 +416,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Owner Phone" id="edit-pet-phone">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   type="tel"
                   value={editOwnerPhone}
                   onChange={(e) => setEditOwnerPhone(e.target.value)}
@@ -467,7 +424,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                 />
               </Field>
               <Field label="Birthdate" id="edit-pet-birthdate">
-                <Input
+                <Input className="h-11! rounded-full! px-4!"
                   type="date"
                   value={editBirthdate}
                   onChange={(e) => setEditBirthdate(e.target.value)}
@@ -476,7 +433,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
             </div>
 
             <Field label="Notes" id="edit-pet-notes">
-              <Textarea
+              <Textarea className="rounded-[18px]! px-4!"
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Clinic notes, temperament, allergies..."
@@ -487,11 +444,11 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
             {err ? <p className="text-xs text-bad">{err}</p> : null}
 
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="ghost" onClick={cancelEditing} disabled={busy}>
+              <Button className="h-10! rounded-full! px-4!" type="button" variant="ghost" onClick={cancelEditing} disabled={busy}>
                 <X className="h-4 w-4" />
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy}>
+              <Button className="h-10! rounded-full! px-4!" type="submit" disabled={busy}>
                 <Check className="h-4 w-4" />
                 {busy ? "Saving changes..." : "Save changes"}
               </Button>
@@ -500,25 +457,129 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
         </Card>
       ) : null}
 
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-        <Input
-          type="search"
-          aria-label="Search pets"
-          placeholder="Search name, breed, owner, or UID..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-9"
-        />
+      <div className="glass flex flex-col gap-1 rounded-[28px] p-1 sm:flex-row sm:items-center sm:rounded-full">
+        <label className="relative flex min-w-0 flex-1 items-center">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-4 h-4 w-4 text-muted" />
+          <input
+            type="search"
+            aria-label="Search pets"
+            placeholder="Search name, breed, owner, or tag UID"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-10 w-full rounded-full bg-transparent pl-11 pr-4 text-sm text-ink placeholder:text-muted focus:outline-none focus-visible:bg-panel/60"
+          />
+        </label>
+        <div role="group" aria-label="Filter by species" className="flex shrink-0 gap-0.5">
+          {(["all", "cat", "dog"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={species === k}
+              onClick={() => setSpecies(k)}
+              className={cn(
+                "glass-press flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm sm:flex-none",
+                species === k ? "bg-ink font-medium text-bg" : "text-ink hover:bg-ink/5",
+              )}
+            >
+              {k === "all" ? "All" : <SpeciesIcon species={k} className="h-4 w-4" />}
+              {k === "cat" ? "Cats" : k === "dog" ? "Dogs" : null}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        rows={filtered}
-        rowKey={(r) => r.id}
-        caption="Clinic pets"
-        empty={<EmptyState title="No pets match your search." />}
-      />
+      {shown.length === 0 ? (
+        <div className="rounded-[26px] border border-dashed border-line p-8">
+          <EmptyState title={pets.length === 0 ? "No pets registered yet." : "No pets match your search."} />
+        </div>
+      ) : (
+        <>
+        <ul aria-label="Clinic pets" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {pager.pageItems.map((p) => (
+            <li
+              key={p.id}
+              className="group relative flex min-h-[248px] flex-col rounded-[26px] border border-line bg-panel p-5 transition-colors duration-150 hover:border-ink/25"
+            >
+              <div className="flex items-start justify-between">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-11 place-items-center rounded-full",
+                    p.species === "cat" ? "bg-ink text-bg" : "border border-ink/30 text-ink",
+                  )}
+                >
+                  <SpeciesIcon species={p.species} className="h-[18px] w-[18px]" />
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => startEditing(p)}
+                    aria-label={`Edit ${p.name}`}
+                    title={`Edit ${p.name}`}
+                    className="relative z-10 grid size-10 place-items-center rounded-full border border-line text-muted transition-colors duration-150 hover:border-ink/30 hover:text-ink"
+                  >
+                    <Pencil className="h-4 w-4" strokeWidth={1.6} />
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    className="grid size-10 place-items-center rounded-full bg-ink text-bg transition-transform duration-200 group-hover:rotate-45"
+                  >
+                    <ArrowUpRight className="h-[17px] w-[17px]" strokeWidth={1.8} />
+                  </span>
+                </div>
+              </div>
+
+              <Link
+                href={`/app/pets/${p.id}`}
+                className="mt-4 truncate text-[22px] font-medium leading-tight tracking-[-0.02em] text-ink after:absolute after:inset-0 after:rounded-[26px] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-accent"
+              >
+                {p.name}
+              </Link>
+              <p className="truncate text-xs text-muted">
+                <span className="capitalize">{p.species}</span>
+                {p.breed ? ` · ${p.breed}` : ""}
+                {p.sex !== "unknown" ? ` · ${p.sex === "female" ? "Female" : "Male"}` : ""}
+              </p>
+
+              <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] text-ink">{p.owner_name || "No owner"}</p>
+                  <p data-num className="truncate text-xs text-muted">
+                    {p.owner_phone || "No phone"}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right">
+                  <span data-num className="text-[34px] font-light leading-none tracking-[-0.03em] text-ink">
+                    {p.last_weight_kg === null ? "--" : p.last_weight_kg.toFixed(2)}
+                  </span>
+                  <span className="ml-1 text-xs text-muted">kg</span>
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3">
+                {p.tag_uids.length > 0 ? (
+                  p.tag_uids.map((u) => (
+                    <span
+                      key={u}
+                      data-num
+                      className="inline-flex h-6 items-center gap-1 rounded-full bg-surface px-2.5 font-mono text-[11px] text-ink"
+                    >
+                      <Nfc aria-hidden="true" className="h-3 w-3 text-accent" strokeWidth={1.8} />
+                      {u}
+                    </span>
+                  ))
+                ) : (
+                  <span className="inline-flex h-6 items-center rounded-full border border-dashed border-line px-2.5 text-[11px] text-muted">
+                    No tag
+                  </span>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Pagination page={pager.page} pageCount={pager.pageCount} onChange={pager.setPage} label="pets" />
+        </>
+      )}
     </div>
   );
 }

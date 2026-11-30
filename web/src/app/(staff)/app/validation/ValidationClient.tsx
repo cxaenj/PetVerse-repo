@@ -2,7 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Download } from "lucide-react";
+import {
+  ChartColumn,
+  Check,
+  Download,
+  ExternalLink,
+  Link2,
+  MoveHorizontal,
+  Nfc,
+  Plus,
+  Scale,
+  Target,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -17,17 +30,13 @@ import {
 } from "recharts";
 import {
   Button,
-  Card,
-  DataTable,
   EmptyState,
   Field,
   Input,
-  Num,
   PageHeader,
   Select,
-  StatusBadge,
   buttonClass,
-  type DataTableColumn,
+  cn,
 } from "@/components/app";
 
 type TestRow = {
@@ -59,10 +68,40 @@ type ValidationMetrics = {
   assoc_count: number;
 };
 
-function testTone(status: TestRow["status"]): "ok" | "bad" | "idle" {
-  if (status === "pass") return "ok";
-  if (status === "fail") return "bad";
-  return "idle";
+function ChartHead({ icon: Icon, title, sub }: { icon: LucideIcon; title: string; sub: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="grid size-10 place-items-center rounded-full border border-line text-ink">
+        <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
+      </span>
+      <div>
+        <h2 className="text-[15px] font-medium text-ink">{title}</h2>
+        <p className="text-xs text-muted">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Pass = filled check, fail = filled cross, pending = dashed hollow ring. */
+function StatusRing({ status }: { status: TestRow["status"] }) {
+  const label = status === "pass" ? "Passed" : status === "fail" ? "Failed" : "Pending";
+  if (status === "pending") {
+    return (
+      <span className="flex items-center gap-1.5 text-[11px] text-muted">
+        {label}
+        <span aria-hidden="true" className="size-7 rounded-full border-[1.5px] border-dashed border-ink/35" />
+      </span>
+    );
+  }
+  const Icon = status === "pass" ? Check : X;
+  return (
+    <span className={cn("flex items-center gap-1.5 text-[11px] font-medium", status === "pass" ? "text-ok" : "text-bad")}>
+      {label}
+      <span aria-hidden="true" className={cn("grid size-7 place-items-center rounded-full text-panel", status === "pass" ? "bg-ok" : "bg-bad")}>
+        <Icon size={15} strokeWidth={2.5} />
+      </span>
+    </span>
+  );
 }
 
 export function ValidationClient({
@@ -152,65 +191,8 @@ export function ValidationClient({
     ...trials.map((t) => Math.max(t.reference_kg, t.measured_kg)),
   );
 
-  const testColumns: DataTableColumn<TestRow>[] = [
-    {
-      key: "test_id",
-      header: "Test",
-      render: (r) => (
-        <span data-num className="font-mono text-xs font-medium text-ink">
-          {r.test_id}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (r) => <StatusBadge tone={testTone(r.status)}>{r.status}</StatusBadge>,
-    },
-    {
-      key: "evidence",
-      header: "Evidence URL",
-      render: (r) => (
-        <Input
-          aria-label={`Evidence URL for ${r.test_id}`}
-          value={evidenceDraft[r.test_id] ?? r.evidence_url ?? ""}
-          onChange={(e) => setEvidenceDraft((prev) => ({ ...prev, [r.test_id]: e.target.value }))}
-          placeholder="https://... or photo path"
-          className="h-8 text-xs"
-        />
-      ),
-    },
-    {
-      key: "action",
-      header: "Update",
-      align: "right",
-      render: (r) => (
-        <div className="inline-flex items-center gap-2">
-          <Select
-            aria-label={`Status for ${r.test_id}`}
-            value={r.status}
-            disabled={savingTest === r.test_id}
-            onChange={(e) =>
-              updateTest(r.test_id, e.target.value as TestRow["status"], evidenceDraft[r.test_id] ?? r.evidence_url)
-            }
-            className="h-8 w-28 text-xs"
-          >
-            <option value="pending">pending</option>
-            <option value="pass">pass</option>
-            <option value="fail">fail</option>
-          </Select>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={savingTest === r.test_id}
-            onClick={() => updateTest(r.test_id, r.status, evidenceDraft[r.test_id] ?? r.evidence_url)}
-          >
-            Save
-          </Button>
-        </div>
-      ),
-    },
-  ];
+  const passed = tests.filter((t) => t.status === "pass").length;
+  const failed = tests.filter((t) => t.status === "fail").length;
 
   return (
     <div className="space-y-6">
@@ -218,7 +200,7 @@ export function ValidationClient({
         title="Validation"
         description="T01–T10 test protocol tracking, weight accuracy trials, and CSV export."
         actions={
-          <a href="/api/validation/export" className={buttonClass({ variant: "secondary", size: "md" })}>
+          <a href="/api/validation/export" className={cn(buttonClass({ variant: "secondary", size: "md" }), "rounded-full! px-5")}>
             <Download className="h-4 w-4" />
             Export CSV
           </a>
@@ -228,47 +210,138 @@ export function ValidationClient({
       {err ? <p className="text-sm text-bad">{err}</p> : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <p className="text-xs text-muted">Mean absolute error</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">
-            <Num value={metrics.mae_kg} unit="kg" digits={3} />
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <span data-num>{metrics.trial_count}</span> trials
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-muted">Measured spread</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">
-            <Num value={metrics.spread_kg} unit="kg" digits={3} />
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <span data-num>{metrics.trial_count}</span> trials
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-muted">Tag read rate</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">
-            <Num value={metrics.tag_read_pct} unit="%" digits={1} />
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <span data-num>{metrics.scan_count}</span> assigned scans
-          </p>
-        </Card>
-        <Card>
-          <p className="text-xs text-muted">Association accuracy</p>
-          <p className="mt-1 text-2xl font-semibold text-ink">
-            <Num value={metrics.association_pct} unit="%" digits={1} />
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            <span data-num>{metrics.assoc_count}</span> matched scans
-          </p>
-        </Card>
+        {[
+          { icon: Scale, label: "Mean absolute error", value: metrics.mae_kg, unit: "kg", digits: 3, sub: `${metrics.trial_count} trials` },
+          { icon: MoveHorizontal, label: "Measured spread", value: metrics.spread_kg, unit: "kg", digits: 3, sub: `${metrics.trial_count} trials` },
+          { icon: Nfc, label: "Tag read rate", value: metrics.tag_read_pct, unit: "%", digits: 1, sub: `${metrics.scan_count} assigned scans` },
+          { icon: Link2, label: "Association accuracy", value: metrics.association_pct, unit: "%", digits: 1, sub: `${metrics.assoc_count} matched scans` },
+        ].map(({ icon: Icon, label, value, unit, digits, sub }) => (
+          <div key={label} className="flex min-h-[150px] flex-col rounded-[26px] border border-line bg-panel p-5 transition-colors duration-150 hover:border-ink/25">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-full border border-line text-ink">
+                <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
+              </span>
+              <p className="text-sm font-medium text-ink">{label}</p>
+            </div>
+            <p className="mt-auto pt-4 text-ink">
+              <span data-num className="text-[36px] font-light leading-none tracking-[-0.03em]">
+                {value === null ? "--" : value.toFixed(digits)}
+              </span>
+              <span className="ml-1 text-xs text-muted">{unit}</span>
+            </p>
+            <p data-num className="mt-1 text-xs text-muted">{sub}</p>
+          </div>
+        ))}
       </div>
 
+      <section aria-labelledby="protocol-title" className="space-y-4">
+        <div className="flex flex-col gap-4 rounded-[26px] border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 id="protocol-title" className="text-[17px] font-medium tracking-[-0.01em] text-ink">
+              Test protocol T01–T10
+            </h2>
+            <p className="mt-1 flex items-baseline gap-1.5 text-ink">
+              <span data-num className="text-[40px] font-light leading-none tracking-[-0.03em]">
+                {passed}
+              </span>
+              <span data-num className="text-sm text-muted">/ {tests.length} passed</span>
+              {failed > 0 ? <span className="ml-2 text-xs text-bad">{failed} failed</span> : null}
+            </p>
+          </div>
+          <ol aria-hidden="true" className="flex flex-1 items-center gap-1.5 sm:max-w-[420px]">
+            {tests.map((t) => (
+              <li
+                key={t.test_id}
+                title={`${t.test_id}: ${t.status}`}
+                className={cn(
+                  "h-3 flex-1 rounded-full",
+                  t.status === "pass" ? "bg-ok" : t.status === "fail" ? "bg-bad" : "border border-dashed border-ink/30",
+                )}
+              />
+            ))}
+          </ol>
+        </div>
+
+        {tests.length === 0 ? (
+          <div className="rounded-[26px] border border-line bg-panel p-8">
+            <EmptyState title="No validation tests seeded." />
+          </div>
+        ) : (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            {tests.map((t) => {
+              const busy = savingTest === t.test_id;
+              const evidence = evidenceDraft[t.test_id] ?? t.evidence_url ?? "";
+              return (
+                <li
+                  key={t.test_id}
+                  className={cn(
+                    "flex min-h-[260px] flex-col rounded-[26px] border bg-panel p-4",
+                    t.status === "pass" ? "border-ok/35" : t.status === "fail" ? "border-bad/35" : "border-line",
+                  )}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span data-num className="text-[34px] font-light leading-none tracking-[-0.03em] text-ink">
+                      {t.test_id}
+                    </span>
+                    <StatusRing status={t.status} />
+                  </div>
+                  <p className="mt-3 text-sm font-medium leading-snug text-ink">{t.title ?? "Untitled test"}</p>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted" title={t.notes ?? undefined}>
+                    {t.notes || "No notes yet."}
+                  </p>
+                  {t.evidence_url ? (
+                    <a
+                      href={t.evidence_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 truncate text-xs text-accent hover:underline"
+                    >
+                      <ExternalLink aria-hidden="true" size={12} />
+                      Evidence
+                    </a>
+                  ) : null}
+
+                  <div className="mt-auto space-y-2 pt-4">
+                    <Input
+                      aria-label={`Evidence URL for ${t.test_id}`}
+                      value={evidence}
+                      onChange={(e) => setEvidenceDraft((prev) => ({ ...prev, [t.test_id]: e.target.value }))}
+                      placeholder="Evidence URL or photo path"
+                      className="h-9 rounded-full! px-4 text-xs"
+                    />
+                    <div className="flex items-center gap-2">
+                      <Select
+                        aria-label={`Status for ${t.test_id}`}
+                        value={t.status}
+                        disabled={busy}
+                        onChange={(e) => updateTest(t.test_id, e.target.value as TestRow["status"], evidence || undefined)}
+                        className="h-9 min-w-0 flex-1 rounded-full! pl-4 text-xs"
+                      >
+                        <option value="pending">pending</option>
+                        <option value="pass">pass</option>
+                        <option value="fail">fail</option>
+                      </Select>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={busy}
+                        onClick={() => updateTest(t.test_id, t.status, evidence || undefined)}
+                        className="h-9 rounded-full! px-4"
+                      >
+                        {busy ? "Saving" : "Save"}
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-ink">Measured vs reference (y = x)</h2>
+        <div className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
+          <ChartHead icon={Target} title="Measured vs reference" sub="Dots on the dashed line are perfect readings" />
           <div className="h-60 w-full">
             {trials.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -295,7 +368,7 @@ export function ValidationClient({
                     contentStyle={{
                       backgroundColor: "var(--color-panel)",
                       borderColor: "var(--color-line)",
-                      borderRadius: "6px",
+                      borderRadius: "14px",
                       fontSize: "12px",
                     }}
                   />
@@ -311,15 +384,15 @@ export function ValidationClient({
                 </ScatterChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-md border border-dashed border-line text-xs text-muted">
+              <div className="flex h-full items-center justify-center rounded-[20px] border border-dashed border-line text-xs text-muted">
                 Record trials below to plot measured vs reference.
               </div>
             )}
           </div>
-        </Card>
+        </div>
 
-        <Card className="space-y-3">
-          <h2 className="text-sm font-semibold text-ink">Absolute error per trial</h2>
+        <div className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
+          <ChartHead icon={ChartColumn} title="Error per trial" sub="Absolute difference in kg" />
           <div className="h-60 w-full">
             {trials.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -335,7 +408,7 @@ export function ValidationClient({
                     contentStyle={{
                       backgroundColor: "var(--color-panel)",
                       borderColor: "var(--color-line)",
-                      borderRadius: "6px",
+                      borderRadius: "14px",
                       fontSize: "12px",
                     }}
                   />
@@ -343,19 +416,27 @@ export function ValidationClient({
                 </BarChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center rounded-md border border-dashed border-line text-xs text-muted">
+              <div className="flex h-full items-center justify-center rounded-[20px] border border-dashed border-line text-xs text-muted">
                 No trial errors recorded yet.
               </div>
             )}
           </div>
-        </Card>
+        </div>
       </div>
 
-      <Card>
-        <h2 className="mb-3 text-sm font-semibold text-ink">Record validation trial</h2>
-        <form onSubmit={handleAddTrial} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+      <section aria-labelledby="trial-title" className="rounded-[26px] bg-deep p-5 text-deep-ink md:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full border border-deep-ink/40">
+            <Plus aria-hidden="true" size={17} strokeWidth={1.6} />
+          </span>
+          <div>
+            <h2 id="trial-title" className="text-[17px] font-medium tracking-[-0.01em]">Record a trial</h2>
+            <p className="text-xs text-deep-muted">Weigh a known mass, then enter both numbers</p>
+          </div>
+        </div>
+        <form onSubmit={handleAddTrial} className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5 [&_label]:text-deep-muted">
           <Field label="Test ID" id="trial-test">
-            <Select value={trialTestId} onChange={(e) => setTrialTestId(e.target.value)}>
+            <Select value={trialTestId} onChange={(e) => setTrialTestId(e.target.value)} className="rounded-full! border-deep-line! bg-deep-raise! px-4 text-deep-ink! placeholder:text-deep-muted!">
               {tests.map((t) => (
                 <option key={t.test_id} value={t.test_id}>
                   {t.test_id}
@@ -373,6 +454,7 @@ export function ValidationClient({
               onChange={(e) => setRefKg(e.target.value)}
               placeholder="5.000"
               required
+              className="rounded-full! border-deep-line! bg-deep-raise! px-4 text-deep-ink! placeholder:text-deep-muted!"
             />
           </Field>
           <Field label="Measured (kg)" id="trial-meas">
@@ -385,6 +467,7 @@ export function ValidationClient({
               onChange={(e) => setMeasKg(e.target.value)}
               placeholder="5.015"
               required
+              className="rounded-full! border-deep-line! bg-deep-raise! px-4 text-deep-ink! placeholder:text-deep-muted!"
             />
           </Field>
           <Field label="Notes" id="trial-notes">
@@ -392,24 +475,15 @@ export function ValidationClient({
               value={trialNotes}
               onChange={(e) => setTrialNotes(e.target.value)}
               placeholder="Calibration mass"
+              className="rounded-full! border-deep-line! bg-deep-raise! px-4 text-deep-ink! placeholder:text-deep-muted!"
             />
           </Field>
-          <Button type="submit" disabled={trialBusy}>
+          <Button type="submit" disabled={trialBusy} className="h-9 rounded-full! bg-deep-ink! text-deep!">
             {trialBusy ? "Adding..." : "Add trial"}
           </Button>
         </form>
-      </Card>
+      </section>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-semibold text-ink">Test protocol T01–T10</h2>
-        <DataTable
-          columns={testColumns}
-          rows={tests}
-          rowKey={(r) => r.test_id}
-          caption="Validation tests"
-          empty={<EmptyState title="No validation tests seeded." />}
-        />
-      </div>
     </div>
   );
 }

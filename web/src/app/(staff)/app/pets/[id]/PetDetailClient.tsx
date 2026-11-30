@@ -3,21 +3,29 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, Pencil, X } from "lucide-react";
+import {
+  ArrowLeft,
+  ChartLine,
+  Check,
+  ClipboardList,
+  Clock,
+  Pencil,
+  Scale,
+  StickyNote,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import {
   Button,
-  Card,
-  DataTable,
+  cn,
   EmptyState,
   Field,
   Input,
-  Num,
   PageHeader,
   Select,
   SpeciesIcon,
   StatusBadge,
   Textarea,
-  type DataTableColumn,
 } from "@/components/app";
 import { PetWeightChart } from "./PetWeightChart";
 
@@ -59,6 +67,46 @@ function sanitizeErrorMessage(err: string | undefined | null, fallback: string):
     return "Please check the entered information and try again.";
   }
   return err;
+}
+
+function SectionHead({
+  id,
+  icon: Icon,
+  title,
+  count,
+  unit,
+  aside,
+  dark = false,
+}: {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  count: number;
+  unit: string;
+  aside?: React.ReactNode;
+  dark?: boolean;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="flex items-center gap-3">
+        <span className={cn("grid size-10 place-items-center rounded-full border", dark ? "border-deep-ink/40" : "border-line text-ink")}>
+          <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
+        </span>
+        <div>
+          <h2 id={id} className={cn("text-[15px] font-medium", dark ? "text-deep-ink" : "text-ink")}>
+            {title}
+          </h2>
+          <p className={cn("flex items-baseline gap-1", dark ? "text-deep-muted" : "text-muted")}>
+            <span data-num className={cn("text-[28px] font-light leading-none tracking-[-0.03em]", dark ? "text-deep-ink" : "text-ink")}>
+              {count}
+            </span>
+            <span className="text-xs">{unit}</span>
+          </p>
+        </div>
+      </div>
+      {aside}
+    </div>
+  );
 }
 
 export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
@@ -153,72 +201,19 @@ export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
       weight_kg: m.weight_kg,
     }));
 
-  const visitColumns: DataTableColumn<(typeof pet.visits)[number]>[] = [
-    {
-      key: "id",
-      header: "Visit",
-      render: (v) => (
-        <span data-num className="font-mono text-xs text-ink">
-          #{v.id}
-        </span>
-      ),
-    },
-    {
-      key: "reason",
-      header: "Reason",
-      render: (v) => <span className="text-ink">{v.reason || "Intake check"}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (v) => <StatusBadge tone={v.status === "open" ? "ok" : "idle"}>{v.status}</StatusBadge>,
-    },
-    {
-      key: "opened_at",
-      header: "Opened",
-      align: "right",
-      render: (v) => (
-        <span data-num className="text-xs text-muted">
-          {v.opened_at.slice(0, 16).replace("T", " ")}
-        </span>
-      ),
-    },
-  ];
-
-  const measurementColumns: DataTableColumn<(typeof pet.measurements)[number]>[] = [
-    {
-      key: "measurement_id",
-      header: "ID",
-      render: (m) => (
-        <span data-num className="font-mono text-xs text-muted">
-          {m.measurement_id}
-        </span>
-      ),
-    },
-    {
-      key: "tare_mode",
-      header: "Tare",
-      render: (m) => (
-        <StatusBadge tone={m.tare_mode === "carrier" ? "warn" : "idle"}>{m.tare_mode}</StatusBadge>
-      ),
-    },
-    {
-      key: "weight_kg",
-      header: "Weight",
-      align: "right",
-      render: (m) => <Num value={m.weight_kg} unit="kg" digits={3} className="font-medium text-ink" />,
-    },
-    {
-      key: "captured_at",
-      header: "Captured",
-      align: "right",
-      render: (m) => (
-        <span data-num className="text-xs text-muted">
-          {m.captured_at.slice(0, 16).replace("T", " ")}
-        </span>
-      ),
-    },
-  ];
+  const maxWeight = Math.max(0.001, ...pet.measurements.map((m) => m.weight_kg));
+  const weightsPerVisit = new Map<number, number>();
+  for (const m of pet.measurements) weightsPerVisit.set(m.visit_id, (weightsPerVisit.get(m.visit_id) ?? 0) + 1);
+  const latest = pet.measurements[0] ?? null;
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const hhmm = (iso: string) => {
+    const d = new Date(iso);
+    return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+  };
+  const mmdd = (iso: string) => {
+    const d = new Date(iso);
+    return `${p2(d.getMonth() + 1)}/${p2(d.getDate())}`;
+  };
 
   const metaParts = [
     pet.species,
@@ -256,7 +251,7 @@ export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
                 <span
                   key={t.uid}
                   data-num
-                  className="rounded-md border border-line bg-panel px-2.5 py-1 font-mono text-xs text-ink"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel px-3 font-mono text-xs text-ink"
                 >
                   {t.uid}
                 </span>
@@ -268,6 +263,7 @@ export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
               variant={isEditing ? "ghost" : "secondary"}
               size="sm"
               onClick={isEditing ? cancelEditing : startEditing}
+              className="h-8 rounded-full! px-4"
             >
               {isEditing ? (
                 <>
@@ -286,8 +282,14 @@ export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
       />
 
       {isEditing ? (
-        <Card title={`Edit details for ${pet.name}`}>
-          <form onSubmit={handleUpdate} className="space-y-4">
+        <section aria-labelledby="edit-title" className="rounded-[26px] border border-line bg-panel p-5">
+          <div className="mb-4 flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-full border border-line text-ink">
+              <Pencil aria-hidden="true" size={16} strokeWidth={1.5} />
+            </span>
+            <h2 id="edit-title" className="text-[15px] font-medium text-ink">Edit details for {pet.name}</h2>
+          </div>
+          <form onSubmit={handleUpdate} className="space-y-4 [&_input]:rounded-full! [&_input]:px-4 [&_select]:rounded-full! [&_select]:pl-4 [&_textarea]:rounded-[18px]! [&_textarea]:px-4">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Pet Name" id="edit-name">
                 <Input
@@ -368,56 +370,170 @@ export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
             {err ? <p className="text-xs text-bad">{err}</p> : null}
 
             <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="ghost" onClick={cancelEditing} disabled={busy}>
+              <Button type="button" variant="ghost" onClick={cancelEditing} disabled={busy} className="rounded-full! px-5">
                 Cancel
               </Button>
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy} className="rounded-full! px-5">
                 <Check className="h-4 w-4" />
                 {busy ? "Saving changes..." : "Save changes"}
               </Button>
             </div>
           </form>
-        </Card>
+        </section>
       ) : null}
 
       {!isEditing && pet.notes ? (
-        <Card title="Notes">
-          <p className="whitespace-pre-wrap text-sm text-ink">{pet.notes}</p>
-        </Card>
+        <section aria-label="Notes" className="flex gap-3 rounded-[26px] border border-line bg-panel p-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink">
+            <StickyNote aria-hidden="true" size={16} strokeWidth={1.5} />
+          </span>
+          <div>
+            <h2 className="text-[15px] font-medium text-ink">Notes</h2>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{pet.notes}</p>
+          </div>
+        </section>
       ) : null}
 
-      <Card className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-ink">Weight history</h2>
-          <span data-num className="text-xs text-muted">
-            {pet.measurements.length} measurements
-          </span>
-        </div>
+      <section aria-labelledby="history-title" className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
+        <SectionHead
+          id="history-title"
+          icon={ChartLine}
+          title="Weight history"
+          count={pet.measurements.length}
+          unit={pet.measurements.length === 1 ? "measurement" : "measurements"}
+        />
         <PetWeightChart points={chartPoints} />
-      </Card>
+      </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-ink">Measurements</h2>
-          <DataTable
-            columns={measurementColumns}
-            rows={pet.measurements}
-            rowKey={(m) => m.measurement_id}
-            caption="Pet measurements"
-            empty={<EmptyState title="No measurements yet." />}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <section aria-labelledby="ledger-title" className="rounded-[26px] border border-line bg-panel p-5">
+          <SectionHead
+            id="ledger-title"
+            icon={Scale}
+            title="Weight ledger"
+            count={pet.measurements.length}
+            unit={pet.measurements.length === 1 ? "reading" : "readings"}
+            aside={
+              latest ? (
+                <span className="text-right text-xs text-muted">
+                  Latest
+                  <span data-num className="block font-mono text-[15px] text-ink">
+                    {latest.weight_kg.toFixed(3)} kg
+                  </span>
+                </span>
+              ) : null
+            }
           />
-        </div>
+          {pet.measurements.length === 0 ? (
+            <div className="mt-4 rounded-[20px] border border-dashed border-line p-6">
+              <EmptyState icon={Scale} title="No measurements yet." />
+            </div>
+          ) : (
+            <ol className="mt-4 flex flex-col gap-2">
+              {pet.measurements.map((m) => {
+                const pct = (m.weight_kg / maxWeight) * 100;
+                const saved = m.save_status === "saved";
+                return (
+                  <li
+                    key={m.measurement_id}
+                    title={m.measurement_id}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[20px] border border-line px-4 py-3 transition-colors duration-150 hover:bg-surface sm:grid-cols-[92px_minmax(0,1fr)_auto_auto]"
+                  >
+                    <span data-num className="text-xs text-muted">
+                      <span className="block text-ink">{mmdd(m.captured_at)}</span>
+                      {hhmm(m.captured_at)}
+                    </span>
+                    <span data-num className="justify-self-end font-mono text-[15px] font-medium text-ink sm:order-3">
+                      {m.weight_kg.toFixed(3)}
+                      <span className="ml-0.5 text-[11px] font-normal text-muted">kg</span>
+                    </span>
+                    <span aria-hidden="true" className="col-span-2 h-2.5 overflow-hidden rounded-full bg-ink/8 sm:order-2 sm:col-span-1">
+                      <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.max(4, pct)}%` }} />
+                    </span>
+                    <span className="col-span-2 flex items-center gap-1.5 sm:order-4 sm:col-span-1">
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[11px]",
+                          m.tare_mode === "carrier" ? "border-warn/40 text-warn" : "border-line text-muted",
+                        )}
+                      >
+                        {m.tare_mode === "carrier" ? "Carrier" : "Empty"}
+                      </span>
+                      <span
+                        title={`Save status: ${m.save_status}`}
+                        className={cn(
+                          "grid size-6 place-items-center rounded-full",
+                          saved ? "bg-ok text-panel" : "border border-warn text-warn",
+                        )}
+                      >
+                        {saved ? <Check aria-hidden="true" size={13} strokeWidth={2.5} /> : <Clock aria-hidden="true" size={12} />}
+                        <span className="sr-only">{m.save_status}</span>
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
 
-        <div className="space-y-2">
-          <h2 className="text-sm font-semibold text-ink">Visits</h2>
-          <DataTable
-            columns={visitColumns}
-            rows={pet.visits}
-            rowKey={(v) => v.id}
-            caption="Pet visits"
-            empty={<EmptyState title="No visits yet." />}
+        <section aria-labelledby="timeline-title" className="rounded-[26px] bg-deep p-5 text-deep-ink">
+          <SectionHead
+            id="timeline-title"
+            icon={ClipboardList}
+            title="Visit timeline"
+            count={pet.visits.length}
+            unit={pet.visits.length === 1 ? "visit" : "visits"}
+            dark
           />
-        </div>
+          {pet.visits.length === 0 ? (
+            <p className="mt-4 rounded-[20px] border border-dashed border-deep-line p-6 text-center text-sm text-deep-muted">
+              No visits yet. Scan this pet&apos;s tag at the station to open one.
+            </p>
+          ) : (
+            <ol className="relative mt-5 ml-2 border-l border-deep-line">
+              {pet.visits.map((v) => {
+                const open = v.status === "open";
+                const d = new Date(v.opened_at);
+                const n = weightsPerVisit.get(v.id) ?? 0;
+                return (
+                  <li key={v.id} className="relative pb-5 pl-6 last:pb-0">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute -left-[7px] top-1.5 size-3.5 rounded-full border-2",
+                        open ? "border-accent bg-accent" : "border-deep-muted bg-deep",
+                      )}
+                    />
+                    <div className="rounded-[20px] border border-deep-line bg-deep-raise px-4 py-3 transition-colors duration-150 hover:border-deep-ink/30">
+                      <div className="flex items-start justify-between gap-3">
+                        <p data-num className="leading-none">
+                          <span className="text-[28px] font-light tracking-[-0.03em]">{d.getDate()}</span>
+                          <span className="ml-1.5 text-xs text-deep-muted">
+                            {d.toLocaleString("en", { month: "short" })} {d.getFullYear()} · {hhmm(v.opened_at)}
+                          </span>
+                        </p>
+                        <span
+                          className={cn(
+                            "rounded-full px-2.5 py-0.5 text-[11px] font-medium",
+                            open ? "bg-accent text-accent-ink" : "border border-deep-line text-deep-muted",
+                          )}
+                        >
+                          {open ? "Open" : "Closed"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm">{v.reason || "Intake check"}</p>
+                      <p data-num className="mt-0.5 text-xs text-deep-muted">
+                        Visit #{v.id} · {n} {n === 1 ? "weight" : "weights"}
+                        {v.closed_at ? ` · closed ${hhmm(v.closed_at)}` : ""}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
       </div>
     </div>
   );

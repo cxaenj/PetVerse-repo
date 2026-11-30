@@ -50,6 +50,24 @@ function isActive(pathname: string, href: string) {
   return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * The URL only changes once the next page's server render arrives, so highlighting
+ * from `usePathname()` alone leaves a click with no visible response until then.
+ * Highlight the clicked section immediately; the real pathname takes over on arrival.
+ */
+function useOptimisticPath(pathname: string) {
+  const [pending, setPending] = useState<string | null>(null);
+  useEffect(() => setPending(null), [pathname]);
+  const onNavigate = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
+    // Let new-tab / new-window clicks through untouched.
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (!isActive(pathname, href)) setPending(href);
+  };
+  return { navPath: pending ?? pathname, onNavigate };
+}
+
+type NavProps = { pathname: string; onNavigate: (href: string) => (e: MouseEvent<HTMLAnchorElement>) => void };
+
 const roundBtn =
   "glass glass-press grid size-10 place-items-center rounded-full text-ink hover:text-accent disabled:opacity-50";
 
@@ -140,7 +158,7 @@ function Wordmark() {
 }
 
 /** Desktop: one glass capsule holding every section, the active one as a solid ink pill. */
-function PillNav({ pathname }: { pathname: string }) {
+function PillNav({ pathname, onNavigate }: NavProps) {
   return (
     <nav aria-label="Main" className="glass hidden rounded-full p-1 lg:block">
       <ul className="flex items-center gap-0.5">
@@ -150,6 +168,7 @@ function PillNav({ pathname }: { pathname: string }) {
             <li key={href}>
               <Link
                 href={href}
+                onClick={onNavigate(href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "glass-press flex h-9 items-center rounded-full px-4 text-sm whitespace-nowrap",
@@ -167,7 +186,7 @@ function PillNav({ pathname }: { pathname: string }) {
 }
 
 /** Mobile/tablet: iOS-style floating tab bar plus a separate round "More" button with a glass sheet. */
-function TabBar({ pathname }: { pathname: string }) {
+function TabBar({ pathname, onNavigate }: NavProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const { theme, next, toggle } = useTheme();
@@ -205,6 +224,7 @@ function TabBar({ pathname }: { pathname: string }) {
                 <li key={href}>
                   <Link
                     href={href}
+                    onClick={onNavigate(href)}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "glass-press flex h-11 items-center gap-3 rounded-full px-4 text-[15px]",
@@ -254,6 +274,7 @@ function TabBar({ pathname }: { pathname: string }) {
                 <li key={href}>
                   <Link
                     href={href}
+                    onClick={onNavigate(href)}
                     aria-current={active ? "page" : undefined}
                     aria-label={label}
                     className={cn(
@@ -290,13 +311,14 @@ function TabBar({ pathname }: { pathname: string }) {
 /** Staff app frame: floating glass top bar, pill nav on desktop, iOS tab bar under 1024px. */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
+  const { navPath, onNavigate } = useOptimisticPath(pathname);
 
   return (
     <div className="min-h-screen bg-bg text-ink">
       <header className="relative z-30 px-4 pt-3 md:px-8 md:pt-4">
         <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4">
           <Wordmark />
-          <PillNav pathname={pathname} />
+          <PillNav pathname={navPath} onNavigate={onNavigate} />
           <div className="flex items-center gap-2">
             <Link href="/app/pets" aria-label="Search pets" title="Search pets" className={cn(roundBtn, "hidden sm:grid")}>
               <Search size={17} strokeWidth={1.5} />
@@ -313,7 +335,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto w-full max-w-[1320px] px-4 pb-32 pt-5 md:px-8 lg:pb-8 lg:pt-6">{children}</div>
       </main>
 
-      <TabBar pathname={pathname} />
+      <TabBar pathname={navPath} onNavigate={onNavigate} />
     </div>
   );
 }

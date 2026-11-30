@@ -11,3 +11,4 @@ export { Field, Input, Select, Textarea, type FieldProps, type InputProps, type 
 export { Card, type CardProps } from "./Card";
 export { SpeciesIcon, type SpeciesIconProps } from "./SpeciesIcon";
 export { BrandMark } from "./BrandMark";
+export { Pagination, usePagination, pageList, type PaginationProps } from "./Pagination";
