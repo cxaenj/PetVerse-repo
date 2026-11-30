@@ -12,7 +12,8 @@
     "db:seed": "PATH=\"/opt/homebrew/bin:$PATH\" tsx src/db/seed.ts",
     "db:clear": "PATH=\"/opt/homebrew/bin:$PATH\" tsx src/db/clear.ts",
     "fake-device": "tsx scripts/fake-device.ts",
-    "lint:design": "node scripts/design-lint.mjs"
+    "lint:design": "node scripts/design-lint.mjs",
+    "motion:css": "PATH=\"/opt/homebrew/bin:$PATH\" tsx scripts/gen-motion-css.ts"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

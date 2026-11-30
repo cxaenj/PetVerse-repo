@@ -18,6 +18,7 @@ import {
   type DataTableColumn,
   type Species,
 } from "@/components/app";
+import { MotionLab } from "./MotionLab";
 
 export const metadata: Metadata = { title: "UI kit" };
 
@@ -189,6 +190,10 @@ export default function UiKitPage() {
             <Button>Register tag</Button>
           </div>
         </Card>
+      </Section>
+
+      <Section title="Motion" note="Apple spring, timing and gesture physics from src/lib/motion">
+        <MotionLab />
       </Section>
 
       <Section title="Buttons and species">

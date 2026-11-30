@@ -17,3 +17,4 @@ web/public/assets/
 /petverse_check.ino
 .claude/worktrees/
 web/.taste-skill/gate*.json
+.playwright-mcp/

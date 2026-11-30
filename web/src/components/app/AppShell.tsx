@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import {
   Activity,
   ClipboardList,
@@ -56,7 +57,7 @@ function useTheme() {
   const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => setTheme(readTheme()), []);
   const next: Theme = theme === "dark" ? "light" : "dark";
-  const toggle = () => {
+  const apply = () => {
     document.documentElement.setAttribute("data-theme", next);
     try {
       localStorage.setItem(THEME_KEY, next);
@@ -64,6 +65,30 @@ function useTheme() {
       /* storage blocked: the choice lasts for this page only */
     }
     setTheme(next);
+  };
+  /** Swaps the theme with a circular reveal that grows from the clicked control. */
+  const toggle = (e?: MouseEvent<HTMLElement>) => {
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!doc.startViewTransition || reduce) {
+      apply();
+      return;
+    }
+    const rect = e?.currentTarget.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = doc.startViewTransition(() => flushSync(apply));
+    vt.ready
+      .then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 520, easing: "cubic-bezier(0.32, 0.72, 0, 1)", pseudoElement: "::view-transition-new(root)" },
+        );
+      })
+      .catch(() => {
+        /* transition skipped: the theme is already applied */
+      });
   };
   return { theme, next, toggle };
 }
@@ -88,7 +113,9 @@ function ThemeButton() {
   const { theme, next, toggle } = useTheme();
   return (
     <button type="button" aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} onClick={toggle} className={roundBtn}>
-      {theme === "dark" ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
+      <span key={theme} className="theme-icon grid place-items-center">
+        {theme === "dark" ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
+      </span>
     </button>
   );
 }
@@ -105,7 +132,7 @@ function SignOutButton() {
 function Wordmark() {
   return (
     <Link href="/app" className="flex items-center gap-2 rounded-sm text-[17px] font-semibold tracking-[-0.02em] text-ink">
-      <BrandMark size={22} />
+      <BrandMark size={28} />
       PetVerse
       <span className="font-normal text-muted">clinic</span>
     </Link>
@@ -197,7 +224,9 @@ function TabBar({ pathname }: { pathname: string }) {
                 onClick={toggle}
                 className="glass-press flex h-11 w-full items-center gap-3 rounded-full px-4 text-[15px] text-ink hover:bg-ink/5"
               >
-                {theme === "dark" ? <Sun aria-hidden="true" size={18} strokeWidth={1.6} /> : <Moon aria-hidden="true" size={18} strokeWidth={1.6} />}
+                <span key={theme} className="theme-icon grid place-items-center">
+                  {theme === "dark" ? <Sun aria-hidden="true" size={18} strokeWidth={1.6} /> : <Moon aria-hidden="true" size={18} strokeWidth={1.6} />}
+                </span>
                 {next === "dark" ? "Dark theme" : "Light theme"}
               </button>
             </li>

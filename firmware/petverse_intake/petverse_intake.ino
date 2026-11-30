@@ -38,6 +38,7 @@
 
 #include "secrets.h"        // WIFI_SSID, WIFI_PASS, SERVER_URL, DEVICE_ID, DEVICE_KEY (copy secrets.example.h)
 #include "intake_logic.h"   // StabilityWindow, IntakeMachine, makeMeasurementId
+#include "brand_mark.h"     // MARK_CAT / MARK_DOG bitmaps (cat + dog puzzle logo)
 
 #define FW_VERSION "intake-0.1.0"
 
@@ -273,14 +274,11 @@ void saveMeasurement() {
 }
 
 // ---------- TFT ----------
-// Ear-notch mark (web/public/brand/mark.svg): a square with two triangle ears and a slot.
-void drawMark(int x, int y, int s, uint16_t fg, uint16_t bg) {
-  // viewBox 24: body from y 7 to 22, ears from (3,2) and (21,2)
-  gfx->fillRoundRect(x + 3 * s, y + 7 * s, 18 * s, 15 * s, 4 * s, fg);
-  gfx->fillRect(x + 3 * s, y + 7 * s, 18 * s, 4 * s, fg);
-  gfx->fillTriangle(x + 3 * s, y + 2 * s, x + 3 * s, y + 7 * s, x + 9 * s, y + 7 * s, fg);
-  gfx->fillTriangle(x + 21 * s, y + 2 * s, x + 21 * s, y + 7 * s, x + 15 * s, y + 7 * s, fg);
-  gfx->fillRoundRect(x + 7 * s, y + 15 * s, 10 * s, 2 * s, s, bg);
+// PetVerse mark (web/public/brand/mark.svg): cat + dog joined by a puzzle piece, MARK_W x MARK_H px.
+// The dog mask has the gap and ear line cut out, so cat == dog colour still reads as two animals.
+void drawMark(int x, int y, uint16_t cat, uint16_t dog) {
+  gfx->drawBitmap(x, y, MARK_CAT, MARK_W, MARK_H, cat);
+  gfx->drawBitmap(x, y, MARK_DOG, MARK_W, MARK_H, dog);
 }
 
 // Paw-pad stability glyph: 4 toes fill as samples settle (count / 2), the main pad fills when stable.
@@ -344,8 +342,8 @@ void drawScreen(bool full) {
     // Header bar (y: 0..38)
     gfx->fillRect(0, 0, 480, 38, C_CARD);
     gfx->drawFastHLine(0, 38, 480, MORELLO);
-    drawMark(10, 7, 1, MORELLO, C_CARD);
-    printPadded(42, 11, 2, C_INK, C_CARD, "PetVerse Intake", 15);
+    drawMark(8, 7, C_INK, C_MUTED);
+    printPadded(46, 11, 2, C_INK, C_CARD, "PetVerse Intake", 15);
     // Circuit tech accent line
     gfx->drawLine(232, 20, 340, 20, MORELLO);
     gfx->fillCircle(345, 20, 3, MORELLO);
@@ -359,7 +357,7 @@ void drawScreen(bool full) {
     if (onPet) {
       // Pet Avatar Box with mark
       gfx->fillRoundRect(16, 66, 44, 44, 6, MORELLO);
-      drawMark(22, 72, 1, C_CARD, MORELLO);
+      drawMark(22, 76, C_CARD, MORELLO_DIM);
 
       String name = String(m.petName.c_str());
       if (name.length() > 10) name = name.substring(0, 10);
@@ -387,7 +385,7 @@ void drawScreen(bool full) {
       // Empty patient box
       gfx->fillRoundRect(16, 66, 44, 44, 6, C_PANEL);
       gfx->drawRoundRect(16, 66, 44, 44, 6, C_BORDER);
-      drawMark(22, 72, 1, C_MUTED, C_PANEL);
+      drawMark(22, 76, C_MUTED, C_MUTED);
 
       printPadded(68, 68, 2, C_INK, C_CARD, "NO PATIENT SCANNED", 19);
       printPadded(68, 94, 1, C_MUTED, C_CARD, "Tap RFID collar tag on reader to check in", 42);
@@ -530,8 +528,8 @@ void drawBootCheck() {
   // Header bar
   gfx->fillRect(0, 0, 480, 40, C_CARD);
   gfx->drawFastHLine(0, 40, 480, MORELLO);
-  drawMark(10, 8, 1, MORELLO, C_CARD);
-  printPadded(44, 12, 2, C_INK, C_CARD, "PetVerse Intake", 15);
+  drawMark(8, 8, C_INK, C_MUTED);
+  printPadded(48, 12, 2, C_INK, C_CARD, "PetVerse Intake", 15);
   printPadded(340, 16, 1, C_MUTED, C_CARD, FW_VERSION, 12);
 
   // Diagnostic Card Panel

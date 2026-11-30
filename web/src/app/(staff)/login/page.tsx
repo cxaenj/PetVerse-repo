@@ -76,7 +76,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {/* Top bar */}
         <header className="flex shrink-0 items-center justify-between py-4 lg:py-5">
           <div className="flex items-center gap-2.5">
-            <BrandMark size={24} />
+            <BrandMark size={28} />
             <span className="text-base font-semibold tracking-tight text-ink">PetVerse</span>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1 text-xs font-medium text-muted">

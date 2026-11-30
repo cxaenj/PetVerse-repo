@@ -1,17 +1,34 @@
+import { useId } from "react";
 import { cn } from "./cn";
 
-/** The ear-notch mark, filled with the current accent so it follows the theme. */
+export const CAT_PATH =
+  "M66 40 110 82Q135 74 160 82L205 44 203 104C215 140 208 180 184 205H236V262C262 258 300 268 300 296 300 312 292 322 282 326H60C66 272 80 232 102 206 68 190 54 150 62 112Z";
+export const DOG_PATH =
+  "M246 252V118C246 88 264 72 294 72 328 72 350 82 362 94L430 90C446 90 454 100 454 114 454 130 444 140 428 140L400 141C384 140 372 152 372 170 372 222 388 272 396 326H290C304 320 310 308 310 296 310 270 284 250 246 252Z";
+export const EAR_PATH = "M318 100V166C318 182 310 193 297 198";
+
+/**
+ * PetVerse mark: a cat and a dog joined by a puzzle piece (same drawing as public/brand/mark.svg).
+ * Cat in ink, dog in muted, so both follow the light/dark theme. `size` is the height; width is ~1.34x.
+ */
 export function BrandMark({ size = 20, className }: { size?: number; className?: string }) {
+  const ear = `ear-${useId().replace(/:/g, "")}`;
   return (
     <svg
-      width={size}
+      width={Math.round(size * 1.34)}
       height={size}
-      viewBox="0 0 24 24"
+      viewBox="56 36 402 294"
       aria-hidden="true"
-      fillRule="evenodd"
-      className={cn("shrink-0 fill-accent", className)}
+      className={cn("shrink-0", className)}
     >
-      <path d="M3 2 9 7h6l6-5v16a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V2Zm5 13.5a1 1 0 0 0 0 2h8a1 1 0 0 0 0-2H8Z" />
+      <defs>
+        <mask id={ear}>
+          <rect x="0" y="0" width="520" height="400" fill="#fff" />
+          <path d={EAR_PATH} fill="none" stroke="#000" strokeWidth="9" strokeLinecap="round" />
+        </mask>
+      </defs>
+      <path d={CAT_PATH} className="fill-ink" />
+      <path d={DOG_PATH} className="fill-muted" mask={`url(#${ear})`} />
     </svg>
   );
 }
