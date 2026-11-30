@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": [
+          "web/public/assets/effects/gallery.html"
+        ],
+        "createdAt": "2026-11-30T09:39:37.140Z",
+        "reason": "vendored design-taste-frontend kit demo file, copied byte-for-byte and never edited; not a PetVerse page"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "web/public/assets/starter.html"
+        ],
+        "createdAt": "2026-11-30T09:39:37.177Z",
+        "reason": "vendored design-taste-frontend kit template, never edited or served as a PetVerse page"
+      }
+    ]
+  }
+}
