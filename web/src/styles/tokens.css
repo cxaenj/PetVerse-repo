@@ -1,0 +1,42 @@
+/* Staff app tokens. Same values as public/site/site.css (checked by tests/design/token-parity.test.ts). Flat colours only. */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --color-bg: #f6f4ef;
+  --color-surface: #ece9e2;
+  --color-panel: #fbfaf7;
+  --color-ink: #1b1a17;
+  --color-muted: #5e5a53;
+  --color-line: rgb(27 26 23 / 0.12);
+  --color-accent: #0f766e;
+  --color-accent-ink: #f6f4ef;
+  --color-ok: #15803d;
+  --color-warn: #b45309;
+  --color-bad: #b91c1c;
+  --font-sans: "Chivo", system-ui, sans-serif;
+  --font-mono: "Chivo Mono", ui-monospace, Menlo, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+[data-theme="dark"] {
+  --color-bg: #1b1a17;
+  --color-surface: #272623;
+  --color-panel: #22211e;
+  --color-ink: #f6f4ef;
+  --color-muted: #9a9994;
+  --color-line: rgb(246 244 239 / 0.12);
+  --color-accent: #2bb3a6;
+  --color-accent-ink: #1b1a17;
+  --color-ok: #4ade80;
+  --color-warn: #fbbf24;
+  --color-bad: #f87171;
+}
+
+html { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+[data-num] { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

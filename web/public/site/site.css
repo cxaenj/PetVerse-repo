@@ -1,0 +1,14 @@
+/* PetVerse showcase tokens. Printed by design-taste-frontend `start.mjs brand --page tech --bg #F6F4EF --ink #1B1A17 --accent #0F766E --surface #ECE9E2 --muted #5E5A53 --type chivo --radius soft`. Keep :root as printed. Page CSS goes below it. */
+:root {
+  --p-bg: #f6f4ef; --p-surface: #ece9e2; --p-ink: #1b1a17; --p-muted: #5e5a53;
+  --p-accent: #0f766e; --p-accent-ink: #f6f4ef; --p-action: #0f766e; --p-action-ink: #f6f4ef;
+  --p-inv-bg: #1b1a17; --p-inv-surface: #272623; --p-inv-ink: #f6f4ef; --p-inv-muted: #9a9994;
+  --p-inv-accent: #0f766e; --p-inv-accent-ink: #f6f4ef; --p-inv-action: #0f766e; --p-inv-action-ink: #f6f4ef;
+  --font-display: "Chivo", system-ui, sans-serif;
+  --font-text: "Chivo", system-ui, sans-serif;
+  --font-mono: "Chivo Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.96;
+}

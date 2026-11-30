@@ -1,0 +1,13 @@
+{
+  "enabledPlugins": {
+    "superpowers@anthropic-plugin-directory": true,
+    "frontend-design@anthropic-plugin-directory": true,
+    "playwright@anthropic-plugin-directory": true,
+    "vercel@anthropic-plugin-directory": true,
+    "liquid-glass@anthropic-plugin-directory": true,
+    "mobile-app-design-ios@anthropic-plugin-directory": true,
+    "cloudflare@anthropic-plugin-directory": true,
+    "security-guidance@anthropic-plugin-directory": true,
+    "ui-ux-behaves@anthropic-plugin-directory": true
+  }
+}

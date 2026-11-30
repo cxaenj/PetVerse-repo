@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "columns": [
+    {
+      "id": "todo",
+      "name": "To-do"
+    },
+    {
+      "id": "in_progress",
+      "name": "In Progress"
+    },
+    {
+      "id": "in_review",
+      "name": "In Review"
+    },
+    {
+      "id": "done",
+      "name": "Finished"
+    }
+  ],
+  "cards": [
+    {
+      "id": "e5f448ee-f5d4-45ed-893a-b3b2e255af0e",
+      "title": "Run /mcp",
+      "description": "run /mcp",
+      "checklist": [],
+      "priority": "none",
+      "column": "in_review",
+      "order": 0,
+      "sessionId": "34c3481f-1b93-42b3-8d9f-de10fbebc9cf",
+      "deployedAt": null,
+      "createdAt": 1796029910720,
+      "updatedAt": 1796029914704,
+      "pendingPrompt": null,
+      "reviewNotes": "I can't run `/mcp` for you. It's a built-in Claude Code command, so type `/mcp` at the prompt yourself. It opens an interactive panel where you can see each server's status, sign in, reconnect, or turn servers on and off.\n\nFrom what this session can see, these MCP servers are connected:\n\n- **claude-in-chrome**: browser automation\n- **claude.ai Claude Docs**: create and edit docs\n- **claude.ai Canva**: designs, exports, image generation\n- **claude.ai Google Drive**: search, read and edit Drive files\n- **claude.ai Notion**: pages, databases, calendar, Notion Memory\n- **claude.ai Fiverr**: find and vet freelancers\n- **easel**: charts\n- **Notion plugin** (`plugin_Notion_notion`): only its sign-in tools are showing, so it probably still needs you to sign in. You can do that from the `/mcp` panel.",
+      "history": [
+        {
+          "id": "81c99e51-893a-4c26-ac22-cbf92bcadcbc",
+          "prompt": "run /mcp",
+          "notes": "I can't run `/mcp` for you. It's a built-in Claude Code command, so type `/mcp` at the prompt yourself. It opens an interactive panel where you can see each server's status, sign in, reconnect, or turn servers on and off.\n\nFrom what this session can see, these MCP servers are connected:\n\n- **claude-in-chrome**: browser automation\n- **claude.ai Claude Docs**: create and edit docs\n- **claude.ai Canva**: designs, exports, image generation\n- **claude.ai Google Drive**: search, read and edit Drive files\n- **claude.ai Notion**: pages, databases, calendar, Notion Memory\n- **claude.ai Fiverr**: find and vet freelancers\n- **easel**: charts\n- **Notion plugin** (`plugin_Notion_notion`): only its sign-in tools are showing, so it probably still needs you to sign in. You can do that from the `/mcp` panel.",
+          "at": 1796029914704
+        }
+      ],
+      "deployBase": null,
+      "deployDirty": null
+    },
+    {
+      "id": "0c0529c3-7cf4-4729-81ab-42c85c7b5301",
+      "title": "◑ Claude Code",
+      "description": "",
+      "checklist": [],
+      "priority": "none",
+      "column": "in_review",
+      "order": 2,
+      "sessionId": "5cc6ce19-dc86-47c5-b362-672ce2d751a7",
+      "deployedAt": null,
+      "createdAt": 1796030133653,
+      "updatedAt": 1796030304713,
+      "reviewNotes": "I installed the skill: **Taste Skill** (`design-taste-frontend`) is now at `~/.agents/skills/design-taste-frontend`, symlinked into Claude Code.\n\n**What was wrong:** Homebrew already has Node **25.8.1**, but an older Node **20.12.2** at `/usr/local/bin` comes first in your PATH and was being used. I reran the install with Homebrew's Node first in the PATH, and it worked.\n\n**Not fixed permanently yet:** I tried to add Homebrew to the front of your PATH in `~/.zshrc`, but the permission check blocked editing your shell config. To make the change permanent, run this yourself:\n```\n! echo 'export PATH=\"/opt/homebrew/bin:/opt/homebrew/sbin:$PATH\"' >> ~/.zshrc\n```\nThen open a new terminal; `node -v` should show v25.8.1. To remove the old Node 20 instead, run `sudo rm /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx` and `sudo rm -rf /usr/local/lib/node_modules/npm`. Note that the second command deletes the old npm and any packages installed globally with it.\n\n**Security warning:** the installer's security check rated this skill **\"Critical Risk\"** on Gen and **\"Med Risk\"** on Snyk; Socket found 0 alerts. Skills run with full agent permissions, so look at `~/.agents/skills/design-taste-frontend/` before relying on it. I can review it for you if you'd like.",
+      "history": [
+        {
+          "id": "66fd0222-89a6-4ba6-97e1-bec2b0592f06",
+          "prompt": "◑ Claude Code",
+          "notes": "The `skills` install failed because your Node.js is too old. The `skills@1.9.1` package needs Node **22.20.0 or newer**, and you're on **v20.12.2**. It crashed because it imports `crc32` from `node:zlib`, which isn't in Node 20.12.\n\n**To fix it,** upgrade Node and run the command again.\n\nIf you use nvm:\n```\n! nvm install 22 && nvm use 22\n! npx skills add Leonxlnx/taste-skill\n```\n\nIf you use Homebrew:\n```\n! brew upgrade node\n```\n\nIf you don't want to upgrade, you could try an older release of the `skills` package that still supports Node 20, such as `npx skills@<older-version> add ...`. Upgrading is the more reliable fix.",
+          "at": 1796030133654
+        },
+        {
+          "id": "7fa53f05-9780-43e9-815b-cb401b5b4c84",
+          "prompt": "fix that",
+          "notes": "I installed the skill: **Taste Skill** (`design-taste-frontend`) is now at `~/.agents/skills/design-taste-frontend`, symlinked into Claude Code.\n\n**What was wrong:** Homebrew already has Node **25.8.1**, but an older Node **20.12.2** at `/usr/local/bin` comes first in your PATH and was being used. I reran the install with Homebrew's Node first in the PATH, and it worked.\n\n**Not fixed permanently yet:** I tried to add Homebrew to the front of your PATH in `~/.zshrc`, but the permission check blocked editing your shell config. To make the change permanent, run this yourself:\n```\n! echo 'export PATH=\"/opt/homebrew/bin:/opt/homebrew/sbin:$PATH\"' >> ~/.zshrc\n```\nThen open a new terminal; `node -v` should show v25.8.1. To remove the old Node 20 instead, run `sudo rm /usr/local/bin/node /usr/local/bin/npm /usr/local/bin/npx` and `sudo rm -rf /usr/local/lib/node_modules/npm`. Note that the second command deletes the old npm and any packages installed globally with it.\n\n**Security warning:** the installer's security check rated this skill **\"Critical Risk\"** on Gen and **\"Med Risk\"** on Snyk; Socket found 0 alerts. Skills run with full agent permissions, so look at `~/.agents/skills/design-taste-frontend/` before relying on it. I can review it for you if you'd like.",
+          "at": 1796030304713
+        }
+      ],
+      "pendingPrompt": null,
+      "deployBase": null,
+      "deployDirty": null
+    },
+    {
+      "id": "485877e2-929e-4059-a88e-fec7e0fabd15",
+      "title": "Npx impeccable install",
+      "description": "npx impeccable install",
+      "checklist": [],
+      "priority": "none",
+      "column": "in_review",
+      "order": 1,
+      "sessionId": "0a0fa7d5-9356-496a-a671-515fce4b1eda",
+      "deployedAt": null,
+      "createdAt": 1796030230999,
+      "updatedAt": 1796030252636,
+      "pendingPrompt": null,
+      "reviewNotes": "I ran `npx impeccable install` and it finished without errors. The installer asks questions, and since it ran without a prompt it took the default answers:\n\n- **Where:** only this project (`~/Downloads/PetVerse/.claude`), not your global `~/.claude`.\n- **Which tools:** only Claude Code. It also found Codex CLI on your machine but didn't set it up.\n\nIt added:\n- The impeccable skills and some Claude Code agents to `.claude/` in this project.\n- Hooks in `.claude/settings.local.json`.\n- A program it runs on (v0.1.32) at `~/.impeccable/bin/0.1.32/`.\n\n**Next:** restart Claude Code (or start a new session) so the new skills and hooks load. Then type `/impeccable init` in this chat to set up the design context for the project.\n\nIf you'd rather have it installed for all your projects or for Codex as well, run `! npx impeccable install` yourself so you can pick the options.",
+      "history": [
+        {
+          "id": "eb6fcc57-367c-4c0f-9ec0-b0ff91c188ff",
+          "prompt": "npx impeccable install",
+          "notes": "I ran `npx impeccable install` and it finished without errors. The installer asks questions, and since it ran without a prompt it took the default answers:\n\n- **Where:** only this project (`~/Downloads/PetVerse/.claude`), not your global `~/.claude`.\n- **Which tools:** only Claude Code. It also found Codex CLI on your machine but didn't set it up.\n\nIt added:\n- The impeccable skills and some Claude Code agents to `.claude/` in this project.\n- Hooks in `.claude/settings.local.json`.\n- A program it runs on (v0.1.32) at `~/.impeccable/bin/0.1.32/`.\n\n**Next:** restart Claude Code (or start a new session) so the new skills and hooks load. Then type `/impeccable init` in this chat to set up the design context for the project.\n\nIf you'd rather have it installed for all your projects or for Codex as well, run `! npx impeccable install` yourself so you can pick the options.",
+          "at": 1796030252636
+        }
+      ],
+      "deployBase": null,
+      "deployDirty": null
+    },
+    {
+      "id": "ad0adac4-418d-46ca-80d2-7e2bb63ea816",
+      "title": "I want you now to analyzing PetVerse with the pdf that is…",
+      "description": "I want you now to analyzing PetVerse with the pdf that is inside the folder directory. I also want you to proceed on checking the .ino file. I want you to check the materials and all of that since all of the components are working in hardware. Now, we will now proceed on creating the website for this. I want you to plan it and the tech stacks of it. Also, the contents of it and visualization. Use skills too",
+      "checklist": [],
+      "priority": "none",
+      "column": "in_progress",
+      "order": 0,
+      "sessionId": "9a928723-7543-4178-b971-15fc6c76ae37",
+      "deployedAt": null,
+      "createdAt": 1796030464208,
+      "updatedAt": 1796031108033,
+      "pendingPrompt": "continue now",
+      "reviewNotes": "I loaded the design skill (`design-taste-frontend`). A planning agent is now working your new requirements into the plan: no \"vibe-coded\" look, no gradients, cat elements, and Terms and Privacy pages. Once it finishes, I'll merge its output into the plan and send it back for your approval.",
+      "history": [
+        {
+          "id": "665cc489-d447-4e5e-b476-eca987d3206f",
+          "prompt": "I want you now to analyzing PetVerse with the pdf that is inside the folder directory. I also want you to proceed on checking the .ino file. I want you to check the materials and all of that since all of the components are working in hardware. Now, we will now proceed on creating the website for this. I want you to plan it and the tech stacks of it. Also, the contents of it and visualization. Use skills too",
+          "notes": "I loaded the design skill (`design-taste-frontend`). A planning agent is now working your new requirements into the plan: no \"vibe-coded\" look, no gradients, cat elements, and Terms and Privacy pages. Once it finishes, I'll merge its output into the plan and send it back for your approval.",
+          "at": 1796030764129
+        }
+      ],
+      "deployBase": null,
+      "deployDirty": null
+    }
+  ]
+}

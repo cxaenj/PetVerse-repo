@@ -1,0 +1,17 @@
+.DS_Store
+node_modules/
+.next/
+out/
+web/data/
+*.db
+*.db-journal
+.env*
+!.env.example
+firmware/**/secrets.h
+firmware/test/a.out
+firmware/test/test_intake
+.taste-skill/chrome-*
+web/.taste-skill/chrome-*
+shots/
+web/public/assets/
+/petverse_check.ino
