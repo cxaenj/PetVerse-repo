@@ -8,6 +8,7 @@ import {
   Bell,
   CalendarDays,
   Ellipsis,
+  LoaderCircle,
   LogOut,
   Moon,
   MonitorCheck,
@@ -249,9 +250,10 @@ function AccountMenu({ user }: { user: ShellUser }) {
           </span>
           {next === "dark" ? "Dark" : "Light"}
         </button>
-        <button type="button" onClick={signOut} disabled={busy} className={action}>
-          <LogOut aria-hidden="true" size={15} strokeWidth={1.8} />
-          {busy ? "Signing out" : "Sign out"}
+        <button type="button" onClick={signOut} disabled={busy} aria-busy={busy || undefined} className={action}>
+          {/* Busy shows as a spinner; the label stays "Sign out" so the button keeps its width. */}
+          {busy ? <LoaderCircle aria-hidden="true" size={15} strokeWidth={1.8} className="motion-safe:animate-spin" /> : <LogOut aria-hidden="true" size={15} strokeWidth={1.8} />}
+          Sign out
         </button>
       </div>
     </section>
@@ -362,11 +364,12 @@ function TabBar({ pathname, onNavigate, nav, user, openFlags }: NavProps) {
               <button
                 type="button"
                 disabled={busy}
+                aria-busy={busy || undefined}
                 onClick={signOut}
                 className="glass-press flex h-11 w-full items-center gap-3 rounded-full px-4 text-[15px] text-bad hover:bg-ink/5 disabled:opacity-50"
               >
-                <LogOut aria-hidden="true" size={18} strokeWidth={1.6} />
-                {busy ? "Signing out" : "Sign out"}
+                {busy ? <LoaderCircle aria-hidden="true" size={18} strokeWidth={1.6} className="motion-safe:animate-spin" /> : <LogOut aria-hidden="true" size={18} strokeWidth={1.6} />}
+                Sign out
               </button>
             </li>
           </ul>
