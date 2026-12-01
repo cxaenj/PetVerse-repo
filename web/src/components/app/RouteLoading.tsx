@@ -1,9 +1,11 @@
 /**
- * Shown by the App Router while a staff page renders on the server. Next.js prefetches
- * this boundary, so a nav click commits instantly instead of waiting on the server.
+ * Route skeleton for the staff app. Every section has its own `loading.tsx` that
+ * renders this, so each nav click lands on a fresh Suspense boundary and commits
+ * instantly. A single boundary on the parent `/app` segment would already be
+ * resolved, and React keeps showing the old page inside a navigation transition.
  * `.route-wait` holds it invisible for 150ms so quick pages never flash a skeleton.
  */
-export default function Loading() {
+export function RouteLoading() {
   return (
     <div className="route-wait" role="status" aria-live="polite">
       <span className="sr-only">Loading</span>

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!(await isStaffRequest(req))) return unauthorized();
-  const { trials } = getValidation();
+  const { trials } = await getValidation();
   const csv = buildValidationCsv(trials);
   return new Response(csv, {
     status: 200,

@@ -18,7 +18,7 @@ const SIZE: Record<ButtonSize, string> = {
 /** Class string for button-styled elements (for example a Next Link). */
 export function buttonClass({ variant = "primary", size = "md", className }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
   return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-sm font-medium transition-colors duration-150",
+    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-full font-medium transition-colors duration-150",
     "disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
     VARIANT[variant],
     SIZE[size],

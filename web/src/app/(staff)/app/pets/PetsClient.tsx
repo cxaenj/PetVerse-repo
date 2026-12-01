@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowUpRight, Check, Nfc, Pencil, Plus, Search, X } from "lucide-react";
-import { Pagination, usePagination,
+import { Pagination, usePagination, useLiveRefresh,
   Button,
   Card,
   cn,
@@ -12,6 +12,7 @@ import { Pagination, usePagination,
   Field,
   Input,
   PageHeader,
+  PetAvatar,
   Select,
   SpeciesIcon,
   Textarea,
@@ -27,6 +28,7 @@ type PetItem = {
   owner_name: string | null;
   owner_phone: string | null;
   notes: string | null;
+  photo_updated_at: string | null;
   tag_uids: string[];
   last_weight_kg: number | null;
 };
@@ -47,8 +49,11 @@ function sanitizeErrorMessage(err: string | undefined | null, fallback: string):
 
 export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
   const router = useRouter();
+  useLiveRefresh(["pets"]);
   const searchParams = useSearchParams();
   const [pets, setPets] = useState<PetItem[]>(initialPets);
+  // A router refresh hands down fresh server rows; take them instead of keeping stale local state.
+  useEffect(() => setPets(initialPets), [initialPets]);
   const [query, setQuery] = useState("");
   const [species, setSpecies] = useState<"all" | "cat" | "dog">("all");
   const [showAdd, setShowAdd] = useState(false);
@@ -234,8 +239,8 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pets"
-        description="Registered patients, their RFID tags and latest weights. Open a card for visits and weight history."
+        title="Pet Profiles"
+        description="Registered patients, their RFID tags and latest weights. Open a pet for its profile: weight history, vaccines, due dates and visits."
         actions={
           <div className="flex items-end gap-5">
             <div className="flex items-end gap-3">
@@ -478,7 +483,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
               onClick={() => setSpecies(k)}
               className={cn(
                 "glass-press flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-4 text-sm sm:flex-none",
-                species === k ? "bg-ink font-medium text-bg" : "text-ink hover:bg-ink/5",
+                species === k ? "bg-accent font-semibold text-accent-ink" : "text-ink hover:bg-ink/5",
               )}
             >
               {k === "all" ? "All" : <SpeciesIcon species={k} className="h-4 w-4" />}
@@ -498,18 +503,16 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
           {pager.pageItems.map((p) => (
             <li
               key={p.id}
-              className="group relative flex min-h-[248px] flex-col rounded-[26px] border border-line bg-panel p-5 transition-colors duration-150 hover:border-ink/25"
+              className="group relative flex min-h-[248px] flex-col rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-5 transition-colors duration-150 hover:border-ink/25"
             >
               <div className="flex items-start justify-between">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-11 place-items-center rounded-full",
-                    p.species === "cat" ? "bg-ink text-bg" : "border border-ink/30 text-ink",
-                  )}
-                >
-                  <SpeciesIcon species={p.species} className="h-[18px] w-[18px]" />
-                </span>
+                <PetAvatar
+                  petId={p.id}
+                  name={p.name}
+                  species={p.species}
+                  photoUpdatedAt={p.photo_updated_at}
+                  className="size-14 rounded-[18px]"
+                />
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -522,7 +525,7 @@ export function PetsClient({ initialPets }: { initialPets: PetItem[] }) {
                   </button>
                   <span
                     aria-hidden="true"
-                    className="grid size-10 place-items-center rounded-full bg-ink text-bg transition-transform duration-200 group-hover:rotate-45"
+                    className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink transition-transform duration-200 group-hover:rotate-45"
                   >
                     <ArrowUpRight className="h-[17px] w-[17px]" strokeWidth={1.8} />
                   </span>

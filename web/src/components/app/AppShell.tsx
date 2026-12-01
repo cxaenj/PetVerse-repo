@@ -2,39 +2,55 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
-  Activity,
-  ClipboardList,
-  Cpu,
+  Bell,
+  CalendarDays,
   Ellipsis,
-  FlaskConical,
-  LayoutDashboard,
   LogOut,
   Moon,
-  Nfc,
+  MonitorCheck,
   PawPrint,
+  ScanLine,
   Search,
+  Settings,
   Sun,
+  TriangleAlert,
   X,
   type LucideIcon,
 } from "lucide-react";
+import type { Role } from "@/server/auth";
 import { BrandMark } from "./BrandMark";
 import { cn } from "./cn";
 import { THEME_KEY } from "./theme";
 
-type NavItem = { href: string; label: string; short?: string; icon: LucideIcon };
+type NavItem = { href: string; label: string; short?: string; icon: LucideIcon; roles?: Role[]; badge?: "flags" };
 
+/** Pages from the Interface Guide. Visit records open from the queue; pet profiles from Pets. */
 export const NAV: NavItem[] = [
-  { href: "/app", label: "Dashboard", short: "Home", icon: LayoutDashboard },
-  { href: "/app/live", label: "Live intake", short: "Intake", icon: Activity },
-  { href: "/app/pets", label: "Pets", icon: PawPrint },
-  { href: "/app/visits", label: "Visits", icon: ClipboardList },
-  { href: "/app/tags", label: "Tags", icon: Nfc },
-  { href: "/app/device", label: "Device", icon: Cpu },
-  { href: "/app/validation", label: "Validation", icon: FlaskConical },
+  { href: "/app/live", label: "Live Intake", short: "Intake", icon: ScanLine },
+  { href: "/app/queue", label: "Vet Queue", short: "Queue", icon: MonitorCheck },
+  { href: "/app/pets", label: "Pet Profiles", short: "Pets", icon: PawPrint },
+  { href: "/app/due", label: "Due List", short: "Due", icon: CalendarDays },
+  { href: "/app/flags", label: "Flags", icon: TriangleAlert, badge: "flags" },
+  { href: "/app/admin", label: "Admin", icon: Settings, roles: ["admin"] },
 ];
+
+export type ShellUser = { name: string; role: Role };
+const ROLE_LABEL: Record<Role, string> = { assistant: "Assistant", vet: "Veterinarian", admin: "Administrator" };
+
+/** Red count next to a nav label; hidden at zero. */
+function NavBadge({ n, className }: { n: number; className?: string }) {
+  if (n <= 0) return null;
+  return (
+    <span className={cn("grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1.5 text-[11px] font-semibold leading-none text-white", className)} data-num>
+      <span className="sr-only">, </span>
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> open</span>
+    </span>
+  );
+}
 
 /** The first four live in the mobile tab bar; the rest sit behind the "More" button. */
 const TAB_COUNT = 4;
@@ -47,26 +63,44 @@ function readTheme(): Theme {
 }
 
 function isActive(pathname: string, href: string) {
-  return href === "/app" ? pathname === "/app" : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/app/queue" && pathname.startsWith("/app/visits/")) return true; // visit records open from the queue
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 /**
  * The URL only changes once the next page's server render arrives, so highlighting
  * from `usePathname()` alone leaves a click with no visible response until then.
- * Highlight the clicked section immediately; the real pathname takes over on arrival.
+ *
+ * The clicked section is highlighted with `useOptimistic` inside the same transition
+ * as `router.push`. React keeps the optimistic value only while that navigation is
+ * pending: it switches to the real pathname when the page commits, and reverts on
+ * its own if the navigation is superseded or fails. It can never get stuck pointing
+ * at a page that did not load.
  */
 function useOptimisticPath(pathname: string) {
-  const [pending, setPending] = useState<string | null>(null);
-  useEffect(() => setPending(null), [pathname]);
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [navPath, setNavPath] = useOptimistic(pathname);
   const onNavigate = (href: string) => (e: MouseEvent<HTMLAnchorElement>) => {
-    // Let new-tab / new-window clicks through untouched.
+    // New-tab / new-window clicks keep the browser's default behaviour.
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (!isActive(pathname, href)) setPending(href);
+    e.preventDefault();
+    if (isActive(pathname, href) && pathname === href) return;
+    startTransition(() => {
+      setNavPath(href);
+      router.push(href);
+    });
   };
-  return { navPath: pending ?? pathname, onNavigate };
+  return { navPath, onNavigate };
 }
 
-type NavProps = { pathname: string; onNavigate: (href: string) => (e: MouseEvent<HTMLAnchorElement>) => void };
+type NavProps = {
+  pathname: string;
+  onNavigate: (href: string) => (e: MouseEvent<HTMLAnchorElement>) => void;
+  nav: NavItem[];
+  user: ShellUser;
+  openFlags: number;
+};
 
 const roundBtn =
   "glass glass-press grid size-10 place-items-center rounded-full text-ink hover:text-accent disabled:opacity-50";
@@ -127,72 +161,142 @@ function useSignOut() {
   return { busy, signOut };
 }
 
-function ThemeButton() {
-  const { theme, next, toggle } = useTheme();
-  return (
-    <button type="button" aria-label={`Switch to ${next} theme`} title={`Switch to ${next} theme`} onClick={toggle} className={roundBtn}>
-      <span key={theme} className="theme-icon grid place-items-center">
-        {theme === "dark" ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
-      </span>
-    </button>
-  );
-}
-
-function SignOutButton() {
-  const { busy, signOut } = useSignOut();
-  return (
-    <button type="button" aria-label="Sign out" title="Sign out" disabled={busy} onClick={signOut} className={roundBtn}>
-      <LogOut size={17} strokeWidth={1.5} />
-    </button>
-  );
-}
-
 function Wordmark() {
   return (
-    <Link href="/app" className="flex items-center gap-2 rounded-sm text-[17px] font-semibold tracking-[-0.02em] text-ink">
+    <Link href="/app" className="flex items-center gap-2 rounded-sm text-[19px] font-bold tracking-[-0.02em] text-ink">
       <BrandMark size={28} />
       PetVerse
-      <span className="font-normal text-muted">clinic</span>
     </Link>
   );
 }
 
-/** Desktop: one glass capsule holding every section, the active one as a solid ink pill. */
-function PillNav({ pathname, onNavigate }: NavProps) {
+/** "Front desk" -> "FD": a monogram identifies the account at a glance, unlike a generic person icon. */
+function initials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/** Desktop: solid teal sidebar with the logo, every section, and the signed-in person at the bottom. */
+function Sidebar({ pathname, onNavigate, nav, user, openFlags }: NavProps) {
   return (
-    <nav aria-label="Main" className="glass hidden rounded-full p-1 lg:block">
-      <ul className="flex items-center gap-0.5">
-        {NAV.map(({ href, label }) => {
-          const active = isActive(pathname, href);
-          return (
-            <li key={href}>
-              <Link
-                href={href}
-                onClick={onNavigate(href)}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "glass-press flex h-9 items-center rounded-full px-4 text-sm whitespace-nowrap",
-                  active ? "bg-ink font-medium text-bg" : "text-ink hover:bg-ink/5",
-                )}
-              >
-                {label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <aside className="fixed inset-y-3 left-3 z-30 hidden w-[248px] flex-col rounded-[28px] bg-side px-3 pb-3 pt-7 text-side-ink shadow-[var(--card-shadow)] lg:flex">
+      <div className="px-4 pb-8">
+        <Link href="/app" className="flex items-center gap-3 rounded-sm">
+          <BrandMark size={34} tone="inverse" />
+          <span className="text-[23px] font-bold tracking-[-0.02em]">PetVerse</span>
+        </Link>
+      </div>
+
+      <nav aria-label="Main" className="flex-1">
+        <ul className="flex flex-col gap-1.5">
+          {nav.map(({ href, label, icon: Icon, badge }) => {
+            const active = isActive(pathname, href);
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  onClick={onNavigate(href)}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "glass-press flex h-[52px] items-center gap-3.5 rounded-full px-5 text-[16px]",
+                    active ? "bg-side-active font-semibold text-side-active-ink" : "text-side-ink hover:bg-white/10",
+                  )}
+                >
+                  <Icon aria-hidden="true" size={22} strokeWidth={active ? 2 : 1.7} />
+                  <span className="flex-1">{label}</span>
+                  {badge === "flags" ? <NavBadge n={openFlags} /> : null}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <AccountMenu user={user} />
+    </aside>
+  );
+}
+
+/**
+ * Sidebar footer: who is signed in, with theme and sign out always visible.
+ * No hidden menu: both actions are one click and labelled, so nobody hunts for "Sign out".
+ */
+function AccountMenu({ user }: { user: ShellUser }) {
+  const { theme, next, toggle } = useTheme();
+  const { busy, signOut } = useSignOut();
+  const action =
+    "glass-press flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-full border border-white/12 px-3 text-[14px] font-medium hover:bg-white/10 disabled:opacity-50";
+
+  return (
+    <section aria-label="Your account" className="mt-4 border-t border-white/12 pt-4">
+      <div className="flex items-center gap-3 px-2 pb-3">
+        <span
+          aria-hidden="true"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-side-active text-[14px] font-bold tracking-[0.02em] text-side-active-ink"
+        >
+          {initials(user.name)}
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-[15px] font-semibold">{user.name}</span>
+          <span className="mt-0.5 block text-[12.5px] text-side-muted">{ROLE_LABEL[user.role]}</span>
+        </span>
+      </div>
+      <div className="flex gap-2">
+        <button type="button" onClick={toggle} aria-label={`Switch to ${next} theme`} className={action}>
+          <span key={theme} className="theme-icon grid place-items-center">
+            {theme === "dark" ? <Sun aria-hidden="true" size={15} strokeWidth={1.8} /> : <Moon aria-hidden="true" size={15} strokeWidth={1.8} />}
+          </span>
+          {next === "dark" ? "Dark" : "Light"}
+        </button>
+        <button type="button" onClick={signOut} disabled={busy} className={action}>
+          <LogOut aria-hidden="true" size={15} strokeWidth={1.8} />
+          {busy ? "Signing out" : "Sign out"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Desktop top-right corner: the flags bell. */
+function TopBar({ openFlags }: { openFlags: number }) {
+  return (
+    <div className="absolute right-6 top-6 z-20 hidden lg:flex xl:right-8">
+      <Link
+        href="/app/flags"
+        aria-label={openFlags > 0 ? `Flags, ${openFlags} open` : "Flags"}
+        title="Flags"
+        className="glass-press relative grid size-11 place-items-center rounded-full text-ink hover:bg-ink/6"
+      >
+        <Bell aria-hidden="true" size={26} strokeWidth={1.7} />
+        {openFlags > 0 ? <span aria-hidden="true" className="absolute right-2 top-1.5 size-2.5 rounded-full bg-bad ring-2 ring-bg" /> : null}
+      </Link>
+    </div>
+  );
+}
+
+/** Flat mint waves in the corners of the page (solid fills, no gradients). Decorative only. */
+function Waves() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-0 overflow-hidden lg:left-[272px]">
+      <svg viewBox="0 0 400 160" className="absolute -left-4 -top-2 hidden w-[340px] lg:block" preserveAspectRatio="none">
+        <path d="M0 0H400C330 20 300 70 220 70 150 70 90 40 0 120Z" className="fill-wave" />
+      </svg>
+      <svg viewBox="0 0 800 200" className="absolute -bottom-1 right-0 w-[min(900px,80vw)]" preserveAspectRatio="none">
+        <path d="M800 0C700 90 560 120 420 130 280 140 150 150 0 200H800Z" className="fill-wave" />
+      </svg>
+    </div>
   );
 }
 
 /** Mobile/tablet: iOS-style floating tab bar plus a separate round "More" button with a glass sheet. */
-function TabBar({ pathname, onNavigate }: NavProps) {
+function TabBar({ pathname, onNavigate, nav, user, openFlags }: NavProps) {
   const [open, setOpen] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const { theme, next, toggle } = useTheme();
   const { busy, signOut } = useSignOut();
-  const tabs = NAV.slice(0, TAB_COUNT);
-  const rest = NAV.slice(TAB_COUNT);
+  const tabs = nav.slice(0, TAB_COUNT);
+  const rest = nav.slice(TAB_COUNT);
   const moreActive = rest.some((n) => isActive(pathname, n.href));
 
   useEffect(() => setOpen(false), [pathname]);
@@ -217,8 +321,11 @@ function TabBar({ pathname, onNavigate }: NavProps) {
     >
       {open ? (
         <div id="more-sheet" className="glass mb-2 ml-auto w-full max-w-[280px] rounded-[26px] p-2">
+          <p className="px-4 pb-1 pt-2 text-xs text-muted">
+            {user.name} · {ROLE_LABEL[user.role]}
+          </p>
           <ul className="flex flex-col">
-            {rest.map(({ href, label, icon: Icon }) => {
+            {rest.map(({ href, label, icon: Icon, badge }) => {
               const active = isActive(pathname, href);
               return (
                 <li key={href}>
@@ -232,7 +339,8 @@ function TabBar({ pathname, onNavigate }: NavProps) {
                     )}
                   >
                     <Icon aria-hidden="true" size={18} strokeWidth={1.6} />
-                    {label}
+                    <span className="flex-1">{label}</span>
+                    {badge === "flags" ? <NavBadge n={openFlags} /> : null}
                   </Link>
                 </li>
               );
@@ -268,7 +376,7 @@ function TabBar({ pathname, onNavigate }: NavProps) {
       <div className="mx-auto flex max-w-[520px] items-end gap-2">
         <nav aria-label="Main" className="glass flex-1 rounded-full p-1">
           <ul className="grid grid-cols-4">
-            {tabs.map(({ href, label, short, icon: Icon }) => {
+            {tabs.map(({ href, label, short, icon: Icon, badge }) => {
               const active = isActive(pathname, href);
               return (
                 <li key={href}>
@@ -278,10 +386,11 @@ function TabBar({ pathname, onNavigate }: NavProps) {
                     aria-current={active ? "page" : undefined}
                     aria-label={label}
                     className={cn(
-                      "glass-press flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium",
+                      "glass-press relative flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-medium",
                       active ? "bg-ink/8 text-accent" : "text-ink",
                     )}
                   >
+                    {badge === "flags" ? <NavBadge n={openFlags} className="absolute right-[18%] top-1" /> : null}
                     <Icon aria-hidden="true" size={21} strokeWidth={active ? 2 : 1.6} />
                     {short ?? label}
                   </Link>
@@ -308,34 +417,41 @@ function TabBar({ pathname, onNavigate }: NavProps) {
   );
 }
 
-/** Staff app frame: floating glass top bar, pill nav on desktop, iOS tab bar under 1024px. */
-export function AppShell({ children }: { children: ReactNode }) {
+/** Staff app frame: teal sidebar (account menu at its foot) + flags bell on desktop; top bar + iOS tab bar under 1024px. */
+export function AppShell({ children, user, openFlags }: { children: ReactNode; user: ShellUser; openFlags: number }) {
   const pathname = usePathname() ?? "";
   const { navPath, onNavigate } = useOptimisticPath(pathname);
+  const nav = NAV.filter((n) => !n.roles || n.roles.includes(user.role));
+  const navProps = { onNavigate, nav, user, openFlags };
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <header className="relative z-30 px-4 pt-3 md:px-8 md:pt-4">
-        <div className="mx-auto flex w-full max-w-[1320px] items-center justify-between gap-4">
+      <Waves />
+      <Sidebar pathname={navPath} {...navProps} />
+
+      <header className="relative z-30 px-4 pt-3 md:px-8 md:pt-4 lg:hidden">
+        <div className="flex items-center justify-between gap-4">
           <Wordmark />
-          <PillNav pathname={navPath} onNavigate={onNavigate} />
           <div className="flex items-center gap-2">
             <Link href="/app/pets" aria-label="Search pets" title="Search pets" className={cn(roundBtn, "hidden sm:grid")}>
               <Search size={17} strokeWidth={1.5} />
             </Link>
-            <div className="hidden lg:contents">
-              <ThemeButton />
-              <SignOutButton />
-            </div>
+            <Link href="/app/flags" aria-label={openFlags > 0 ? `Flags, ${openFlags} open` : "Flags"} title="Flags" className={cn(roundBtn, "relative")}>
+              <Bell size={18} strokeWidth={1.6} />
+              {openFlags > 0 ? <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-bad" /> : null}
+            </Link>
           </div>
         </div>
       </header>
 
-      <main className="min-w-0">
-        <div className="mx-auto w-full max-w-[1320px] px-4 pb-32 pt-5 md:px-8 lg:pb-8 lg:pt-6">{children}</div>
+      <main className="app-main relative z-10 min-w-0 lg:pl-[272px]">
+        <div className="relative mx-auto w-full max-w-[1360px] px-4 pb-32 pt-5 md:px-8 lg:px-10 lg:pb-12 lg:pt-7">
+          <TopBar openFlags={openFlags} />
+          {children}
+        </div>
       </main>
 
-      <TabBar pathname={navPath} onNavigate={onNavigate} />
+      <TabBar pathname={navPath} {...navProps} />
     </div>
   );
 }

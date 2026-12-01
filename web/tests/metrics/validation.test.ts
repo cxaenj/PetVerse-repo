@@ -4,7 +4,7 @@ import { buildValidationCsv, computeValidationSummary } from "@/server/validatio
 import { freshDb } from "../api/helpers";
 
 describe("validation metrics and CSV export", () => {
-  it("formats CSV with the exact required header and 3-decimal abs error", () => {
+  it("formats CSV with the exact required header and 3-decimal abs error", async () => {
     const csv = buildValidationCsv([
       { test_id: "T04", reference_kg: 5.0, measured_kg: 5.02, at: "2026-11-30T10:00:00.000Z" },
       { test_id: "T04", reference_kg: 2.0, measured_kg: 1.975, at: "2026-11-30T10:01:00.000Z" },
@@ -15,25 +15,22 @@ describe("validation metrics and CSV export", () => {
     expect(lines[2]).toBe("T04,2,1.975,0.025,2026-11-30T10:01:00.000Z");
   });
 
-  it("computes MAE, spread, tag read rate, and association accuracy from the DB", () => {
-    const { db, mingming, bantay } = freshDb();
-    db.insert(schema.validationTests)
-      .values({ test_id: "T04", title: "Weight accuracy", status: "pending", notes: "", evidence_url: "" })
-      .run();
-    db.insert(schema.validationTrials)
+  it("computes MAE, spread, tag read rate, and association accuracy from the DB", async () => {
+    const { db, mingming, bantay } = await freshDb();
+    await db.insert(schema.validationTests)
+      .values({ test_id: "T04", title: "Weight accuracy", status: "pending", notes: "", evidence_url: "" });
+    await db.insert(schema.validationTrials)
       .values([
         { test_id: "T04", reference_kg: 1.0, measured_kg: 1.02, notes: "" },
         { test_id: "T04", reference_kg: 2.0, measured_kg: 1.97, notes: "" },
-      ])
-      .run();
-    db.insert(schema.scanEvents)
+      ]);
+    await db.insert(schema.scanEvents)
       .values([
         { device_id: "petverse-01", uid: "04A1B2C3", matched_pet_id: mingming },
         { device_id: "petverse-01", uid: "04D4E5F6", matched_pet_id: bantay },
-      ])
-      .run();
+      ]);
 
-    const summary = computeValidationSummary();
+    const summary = await computeValidationSummary();
     expect(summary.metrics.trial_count).toBe(2);
     expect(summary.metrics.mae_kg).toBeCloseTo(0.025, 5);
     expect(summary.metrics.spread_kg).toBeCloseTo(0.95, 5);

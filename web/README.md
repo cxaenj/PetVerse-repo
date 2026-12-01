@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PetVerse Weight — clinic web app
 
-## Getting Started
+Next.js app for the PetVerse scale (ESP32 + RFID + load cell). Pages follow the **Interface Guide (Nov 30, 2026)**:
+Login, Live intake, Vet queue, Pet profile, Visit record, Due list, Flags and Admin.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # set DATABASE_URL, STAFF_PASSCODE / DEFAULT_STAFF_PASSWORD and DEVICE_KEYS
+npm install
+npm run db:migrate           # create / update the tables in Supabase
+npm run dev                  # http://localhost:3000 (also on the LAN for the scale)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database (Supabase)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+All data (pets, tags, visits, readings, flags, care records, staff accounts, audit log) lives in Supabase Postgres,
+reached through `DATABASE_URL`: Supabase → **Connect** → Session pooler (port 5432), with the database
+password filled in. Use the session pooler, not the transaction pooler (6543): the app is one long-running server,
+and under the transaction pooler postgres-js queries can stall forever and freeze navigation. Migrations are in `drizzle/` (`npm run db:generate` after editing `src/db/schema.ts`, then
+`npm run db:migrate`). Row-level security is on with no policies, so the Supabase REST API (publishable key) cannot
+read the tables; the app connects as the owner and is not affected.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The scale still talks to this app over the LAN (`SERVER_URL` in the firmware's `secrets.h`); the app writes each
+heartbeat, scan and reading to Supabase and pushes it live to open pages.
 
-## Learn More
+Moving from the old local SQLite file: `npm run db:import-sqlite` copies `data/petverse.db` into an empty Supabase
+database (keeps ids; refuses to run if any table has rows). Stop `npm run dev` first so the file is not changing.
 
-To learn more about Next.js, take a look at the following resources:
+Pet photos stay on disk in `data/pet-photos/` (or `PET_PHOTO_DIR`). Tests use an in-memory Postgres (PGlite) and never
+touch `DATABASE_URL`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Sign in
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Staff sign in with **email + password**; the role (assistant, vet, admin) comes from the account and picks the
+first screen (assistant → Live intake, vet → Vet queue, admin → Admin). Only admins can open Admin.
 
-## Deploy on Vercel
+On first start with no accounts, three are created:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Email | Role |
+| --- | --- |
+| `assistant@petverse.local` | Assistant |
+| `vet@petverse.local` | Vet |
+| `admin@petverse.local` | Admin |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Their password is `DEFAULT_STAFF_PASSWORD`, or `STAFF_PASSCODE` when that is not set. Change them in **Admin → Users**.
+Sessions are signed with `SESSION_SECRET` (falls back to `STAFF_PASSCODE`).
+
+## Weight checks
+
+- A reading 10% or more from the pet's last kept weight shows the amber **weight watch** badge.
+- More than 20% off is **held for checking**: a weight flag opens on Live intake and Flags (Confirm, Reassign, Re-weigh).
+- Scanning a tag no pet owns raises an **unknown tag** flag; link it in Admin → Tags or on Flags.
+
+## Demo data (Interface Guide sample pets)
+
+`npm run db:seed -- --yes` **wipes every table in Supabase** and loads Lurie (tag 1 `04A1B2C3`), Lucky (tag 2 `04B7C8D9`)
+and Choco (tag 3 `0499AA11`, starts unlinked). Never run it against a database with real pets; point `DATABASE_URL` at a
+separate Supabase project for demos. (`npm run db:clear -- --yes` deletes pets, visits and readings but keeps accounts.)
+
+```bash
+npm run fake-device -- --uid 04A1B2C3 --target 4.0   # wrong-record test: Lucky on Lurie's tag → +33%, held
+npm run fake-device -- --unknown                     # Choco's unregistered tag → unknown-tag flag
+```
+
+## Checks
+
+```bash
+npm test             # vitest
+npx tsc --noEmit
+npm run lint:design  # no gradients, blur only via .glass, etc.
+```

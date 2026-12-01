@@ -1,34 +1,53 @@
-import Database from "better-sqlite3";
-import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import fs from "node:fs";
 import path from "node:path";
+import postgres from "postgres";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 
-export type DB = BetterSQLite3Database<typeof schema>;
+/** Any Drizzle Postgres database with our schema: Supabase (postgres-js) in the app, PGlite in tests. */
+export type DB = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-/** Open (and migrate) a database file. Use ":memory:" in tests. */
-export function createDb(file: string): DB {
-  if (file !== ":memory:") fs.mkdirSync(path.dirname(file), { recursive: true });
-  const sqlite = new Database(file);
-  sqlite.pragma("journal_mode = WAL");
-  sqlite.pragma("foreign_keys = ON");
-  const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
-  return db;
+export const MIGRATIONS_FOLDER = path.join(process.cwd(), "drizzle");
+
+function databaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is not set. Add the Supabase connection string to .env.local (see .env.example).");
+  return url;
+}
+
+/**
+ * Open a connection pool. DATABASE_URL should be Supabase's session pooler (port 5432). Under the
+ * transaction pooler (6543), postgres-js's Parse/Describe/Flush round trip for parameterised queries
+ * can stall forever, which holds pool connections and freezes every page. `prepare: false` is kept so
+ * either pooler works.
+ */
+function connect(url: string) {
+  const client = postgres(url, { prepare: false, max: 5 });
+  return { client, db: drizzle(client, { schema }) };
 }
 
 const g = globalThis as unknown as { __pvDb?: DB };
 
-/** App-wide singleton, path from DATABASE_PATH (default ./data/petverse.db). */
+/** App-wide singleton on DATABASE_URL. Survives Next.js hot reloads. */
 export function getDb(): DB {
-  if (!g.__pvDb) g.__pvDb = createDb(process.env.DATABASE_PATH ?? "./data/petverse.db");
+  if (!g.__pvDb) g.__pvDb = connect(databaseUrl()).db as unknown as DB;
   return g.__pvDb;
 }
 
-/** Tests: swap the singleton for a fresh in-memory DB. */
+/** Tests: swap the singleton for a PGlite database. */
 export function setDbForTests(db: DB) {
   g.__pvDb = db;
+}
+
+/** Apply pending migrations in ./drizzle to DATABASE_URL (npm run db:migrate). */
+export async function migrateDatabase(url = databaseUrl()): Promise<void> {
+  const { client, db } = connect(url);
+  try {
+    await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+  } finally {
+    await client.end();
+  }
 }
 
 export { schema };

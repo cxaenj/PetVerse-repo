@@ -20,10 +20,10 @@ export async function POST(req: Request) {
   if ("response" in v) return v.response;
 
   const db = getDb();
-  const test = db.select().from(schema.validationTests).where(eq(schema.validationTests.test_id, v.data.test_id)).get();
+  const [test] = await db.select().from(schema.validationTests).where(eq(schema.validationTests.test_id, v.data.test_id));
   if (!test) return apiError(404, "validation test not found");
 
-  const row = db
+  const [row] = await db
     .insert(schema.validationTrials)
     .values({
       test_id: v.data.test_id,
@@ -32,8 +32,7 @@ export async function POST(req: Request) {
       notes: v.data.notes,
       at: new Date().toISOString(),
     })
-    .returning()
-    .get();
+    .returning();
 
   return json(row, 201);
 }

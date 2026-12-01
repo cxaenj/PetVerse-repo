@@ -3,19 +3,19 @@ import { eq } from "drizzle-orm";
 import { schema, type DB } from "@/db/client";
 import { PATCH, GET } from "@/app/api/pets/[id]/route";
 import { POST as createPet } from "@/app/api/pets/route";
-import { STAFF_COOKIE, createStaffToken } from "@/server/auth";
-import { freshDb } from "./helpers";
+import { STAFF_COOKIE } from "@/server/auth";
+import { freshDb, staffToken } from "./helpers";
 
 let db: DB;
 let mingming: number;
 
-beforeEach(() => {
-  ({ db, mingming } = freshDb());
+beforeEach(async () => {
+  ({ db, mingming } = await freshDb());
 });
 
 async function req(body: unknown, staff = true, method = "PATCH") {
   const headers: Record<string, string> = { "content-type": "application/json" };
-  if (staff) headers.cookie = `${STAFF_COOKIE}=${encodeURIComponent(await createStaffToken())}`;
+  if (staff) headers.cookie = `${STAFF_COOKIE}=${encodeURIComponent(await staffToken())}`;
   return new Request(`http://localhost/api/pets/${mingming}`, {
     method,
     headers,
@@ -53,7 +53,7 @@ describe("PATCH /api/pets/[id]", () => {
       notes: "Needs gentle handling",
     });
 
-    const row = db.select().from(schema.pets).where(eq(schema.pets.id, mingming)).get();
+    const row = (await db.select().from(schema.pets).where(eq(schema.pets.id, mingming)))[0];
     expect(row?.name).toBe("Mingming Updated");
     expect(row?.notes).toBe("Needs gentle handling");
   });
@@ -116,7 +116,7 @@ describe("POST /api/pets", () => {
   it("allows creating a pet with null or empty owner_phone", async () => {
     const headers: Record<string, string> = {
       "content-type": "application/json",
-      cookie: `${STAFF_COOKIE}=${encodeURIComponent(await createStaffToken())}`,
+      cookie: `${STAFF_COOKIE}=${encodeURIComponent(await staffToken())}`,
     };
     const res = await createPet(
       new Request("http://localhost/api/pets", {

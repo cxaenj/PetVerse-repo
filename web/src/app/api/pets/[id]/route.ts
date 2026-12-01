@@ -1,7 +1,9 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/db/client";
-import { isStaffRequest, unauthorized } from "@/server/auth";
+import { guard } from "@/server/guard";
+import { audit } from "@/server/users";
+import { publish } from "@/lib/bus";
 import { json, readJson, validate } from "@/server/http";
 import { getPet } from "@/server/queries";
 
@@ -29,7 +31,7 @@ export async function GET(
     return json({ error: "Invalid pet ID" }, 400);
   }
 
-  const pet = getPet(petId);
+  const pet = await getPet(petId);
   if (!pet) {
     return json({ error: "Pet not found" }, 404);
   }
@@ -41,7 +43,8 @@ export async function PATCH(
   req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isStaffRequest(req))) return unauthorized();
+  const g = await guard(req);
+  if ("response" in g) return g.response;
 
   const { id } = await params;
   const petId = Number(id);
@@ -54,17 +57,16 @@ export async function PATCH(
   const d = v.data;
 
   const db = getDb();
-  const existing = db
+  const [existing] = await db
     .select()
     .from(schema.pets)
-    .where(eq(schema.pets.id, petId))
-    .get();
+    .where(eq(schema.pets.id, petId));
 
   if (!existing) {
     return json({ error: "Pet not found" }, 404);
   }
 
-  const updated = db
+  const [updated] = await db
     .update(schema.pets)
     .set({
       name: d.name,
@@ -77,9 +79,10 @@ export async function PATCH(
       notes: d.notes,
     })
     .where(eq(schema.pets.id, petId))
-    .returning()
-    .get();
+    .returning();
 
+  await audit(g.user, "pet.update", "pet", petId, updated.name);
+  publish({ type: "changed", scope: "pets", at: new Date().toISOString() });
   return json(updated, 200);
 }
 

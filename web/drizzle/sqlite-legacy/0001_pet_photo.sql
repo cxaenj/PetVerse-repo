@@ -1,0 +1,1 @@
+ALTER TABLE `pets` ADD `photo_updated_at` text;

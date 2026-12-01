@@ -61,5 +61,6 @@ export const MeasurementSchema = z.object({
 });
 export type Measurement = z.infer<typeof MeasurementSchema>;
 
-export type MeasurementAck = { saved: true; measurement_id: string; duplicate: boolean };
+/** `held` (additive): true when the reading was kept but held for a staff check. Firmware may ignore it. */
+export type MeasurementAck = { saved: true; measurement_id: string; duplicate: boolean; held?: boolean };
 export type ApiError = { error: string };

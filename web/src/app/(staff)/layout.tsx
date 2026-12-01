@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+import { Chivo, Chivo_Mono } from "next/font/google";
 import "@/styles/tokens.css";
+
+// Self-hosted at build time: no render-blocking request to Google, and it works on a clinic network with no internet.
+const sans = Chivo({ subsets: ["latin"], variable: "--font-chivo", display: "swap" });
+const mono = Chivo_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-chivo-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "PetVerse staff", template: "%s · PetVerse staff" },
@@ -9,12 +14,7 @@ export const metadata: Metadata = {
 
 export default function StaffRootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="en" data-theme="light" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-bg text-ink">{children}</body>
     </html>
   );

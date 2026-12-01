@@ -16,28 +16,22 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ReferenceLine,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import dynamic from "next/dynamic";
 import {
   Button,
   EmptyState,
   Field,
   Input,
-  PageHeader,
   Select,
   buttonClass,
   cn,
 } from "@/components/app";
+import { SectionHeader } from "../_ui/shared";
+
+// Recharts is ~140 kB; load it after the page so tests and trials show first. Same height as the chart.
+const chartWait = () => <div className="h-full animate-pulse rounded-[20px] bg-surface" />;
+const MeasuredVsReference = dynamic(() => import("./ValidationCharts").then((m) => m.MeasuredVsReference), { ssr: false, loading: chartWait });
+const ErrorPerTrial = dynamic(() => import("./ValidationCharts").then((m) => m.ErrorPerTrial), { ssr: false, loading: chartWait });
 
 type TestRow = {
   test_id: string;
@@ -196,7 +190,7 @@ export function ValidationClient({
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <SectionHeader
         title="Validation"
         description="T01–T10 test protocol tracking, weight accuracy trials, and CSV export."
         actions={
@@ -216,7 +210,7 @@ export function ValidationClient({
           { icon: Nfc, label: "Tag read rate", value: metrics.tag_read_pct, unit: "%", digits: 1, sub: `${metrics.scan_count} assigned scans` },
           { icon: Link2, label: "Association accuracy", value: metrics.association_pct, unit: "%", digits: 1, sub: `${metrics.assoc_count} matched scans` },
         ].map(({ icon: Icon, label, value, unit, digits, sub }) => (
-          <div key={label} className="flex min-h-[150px] flex-col rounded-[26px] border border-line bg-panel p-5 transition-colors duration-150 hover:border-ink/25">
+          <div key={label} className="flex min-h-[150px] flex-col rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-5 transition-colors duration-150 hover:border-ink/25">
             <div className="flex items-center gap-3">
               <span className="grid size-10 place-items-center rounded-full border border-line text-ink">
                 <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
@@ -235,7 +229,7 @@ export function ValidationClient({
       </div>
 
       <section aria-labelledby="protocol-title" className="space-y-4">
-        <div className="flex flex-col gap-4 rounded-[26px] border border-line bg-panel p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 id="protocol-title" className="text-[17px] font-medium tracking-[-0.01em] text-ink">
               Test protocol T01–T10
@@ -263,7 +257,7 @@ export function ValidationClient({
         </div>
 
         {tests.length === 0 ? (
-          <div className="rounded-[26px] border border-line bg-panel p-8">
+          <div className="rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-8">
             <EmptyState title="No validation tests seeded." />
           </div>
         ) : (
@@ -275,7 +269,7 @@ export function ValidationClient({
                 <li
                   key={t.test_id}
                   className={cn(
-                    "flex min-h-[260px] flex-col rounded-[26px] border bg-panel p-4",
+                    "flex flex-col rounded-[26px] border bg-panel p-4 sm:min-h-[260px]",
                     t.status === "pass" ? "border-ok/35" : t.status === "fail" ? "border-bad/35" : "border-line",
                   )}
                 >
@@ -340,49 +334,11 @@ export function ValidationClient({
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
+        <div className="space-y-3 rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-5">
           <ChartHead icon={Target} title="Measured vs reference" sub="Dots on the dashed line are perfect readings" />
           <div className="h-60 w-full">
             {trials.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
-                  <XAxis
-                    type="number"
-                    dataKey="reference_kg"
-                    name="Reference"
-                    unit=" kg"
-                    domain={[0, maxAxis]}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                  />
-                  <YAxis
-                    type="number"
-                    dataKey="measured_kg"
-                    name="Measured"
-                    unit=" kg"
-                    domain={[0, maxAxis]}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    width={52}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--color-panel)",
-                      borderColor: "var(--color-line)",
-                      borderRadius: "14px",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <ReferenceLine
-                    segment={[
-                      { x: 0, y: 0 },
-                      { x: maxAxis, y: maxAxis },
-                    ]}
-                    stroke="var(--color-muted)"
-                    strokeDasharray="4 4"
-                  />
-                  <Scatter name="Trials" data={trials} fill="var(--color-accent)" isAnimationActive={false} />
-                </ScatterChart>
-              </ResponsiveContainer>
+              <MeasuredVsReference trials={trials} maxAxis={maxAxis} />
             ) : (
               <div className="flex h-full items-center justify-center rounded-[20px] border border-dashed border-line text-xs text-muted">
                 Record trials below to plot measured vs reference.
@@ -391,30 +347,11 @@ export function ValidationClient({
           </div>
         </div>
 
-        <div className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
+        <div className="space-y-3 rounded-[24px] border border-line bg-panel shadow-[var(--card-shadow)] p-5">
           <ChartHead icon={ChartColumn} title="Error per trial" sub="Absolute difference in kg" />
           <div className="h-60 w-full">
             {trials.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={trials} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" />
-                  <XAxis dataKey="id" tick={{ fontSize: 11, fill: "var(--color-muted)" }} />
-                  <YAxis
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    unit=" kg"
-                    width={52}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--color-panel)",
-                      borderColor: "var(--color-line)",
-                      borderRadius: "14px",
-                      fontSize: "12px",
-                    }}
-                  />
-                  <Bar dataKey="abs_error_kg" name="Abs error (kg)" fill="var(--color-accent)" isAnimationActive={false} />
-                </BarChart>
-              </ResponsiveContainer>
+              <ErrorPerTrial trials={trials} />
             ) : (
               <div className="flex h-full items-center justify-center rounded-[20px] border border-dashed border-line text-xs text-muted">
                 No trial errors recorded yet.

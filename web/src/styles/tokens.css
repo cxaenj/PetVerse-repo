@@ -5,42 +5,74 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-bg: #fff0dc;
-  --color-surface: #f5e4cd;
-  --color-panel: #fff8f0;
-  --color-ink: #401e20;
-  --color-muted: #785356;
-  --color-line: rgb(64 30 32 / 0.12);
-  --color-accent: #ca184d;
-  --color-accent-ink: #fff0dc;
-  --color-ok: #15803d;
-  --color-warn: #b45309;
-  --color-bad: #b91c1c;
-  --color-deep: #2b1315;
-  --color-deep-ink: #fff0dc;
-  --color-deep-muted: #b99a90;
-  --color-deep-line: rgb(255 240 220 / 0.12);
-  --color-deep-raise: #3a1d20;
-  --font-sans: "Chivo", system-ui, sans-serif;
-  --font-mono: "Chivo Mono", ui-monospace, Menlo, monospace;
+  /* Interface Guide palette (Nov 30, 2026). Teal is the main colour; status colours match the scale's
+     lights: green = saved, red = flag, blue = online. */
+  --color-bg: #f8fafc;          /* page background, off-white */
+  --color-surface: #f1f5f9;     /* quiet fills inside cards */
+  --color-panel: #ffffff;       /* cards */
+  --color-ink: #1e293b;         /* main text, dark slate */
+  --color-muted: #64748b;       /* secondary text */
+  --color-line: #e2e8f0;        /* borders */
+  --color-accent: #0f766e;      /* main colour: header, buttons */
+  --color-accent-ink: #ffffff;
+  --color-mint: #ccfbf1;        /* light highlight */
+  --color-mint-ink: #0f766e;
+  --color-coral: #ff7a59;       /* rare call-to-action */
+  --color-coral-ink: #1e293b;
+  --color-ok: #16a34a;          /* saved / up to date */
+  --color-warn: #f59e0b;        /* due soon / weight watch (fills, dots, borders) */
+  --color-warn-ink: #b45309;    /* amber text that stays readable on white */
+  --color-bad: #dc2626;         /* flag / overdue */
+  --color-info: #2563eb;        /* online / info */
+  --color-deep: #115e59;
+  --color-deep-ink: #ffffff;
+  --color-deep-muted: #99f6e4;
+  --color-deep-line: rgb(255 255 255 / 0.14);
+  --color-deep-raise: #0f766e;
+  /* Sidebar and table heads (Interface Guide mockups, Dec 1, 2026). */
+  --color-side: #0b5d57;        /* solid teal sidebar */
+  --color-side-ink: #ffffff;
+  --color-side-muted: #b6e5dd;
+  --color-side-active: #d9f5ef; /* active nav pill */
+  --color-side-active-ink: #0b4f4a;
+  --color-head: #d9f5ef;        /* table header band */
+  --color-head-ink: #134e4a;
+  --color-wave: #d6f3ec;        /* flat decorative waves */
+  --color-avatar: #2bb5a3;      /* staff avatar circle */
+  --font-sans: var(--font-chivo), "Chivo", system-ui, sans-serif;
+  --font-mono: var(--font-chivo-mono), "Chivo Mono", ui-monospace, Menlo, monospace;
   --radius-sm: 6px;
   --radius-md: 10px;
 }
 
 [data-theme="dark"] {
-  --color-bg: #401e20;
-  --color-surface: #572e31;
-  --color-panel: #4d272a;
-  --color-ink: #fff0dc;
-  --color-muted: #cbb3a3;
-  --color-line: rgb(255 240 220 / 0.14);
-  --color-accent: #e6396f;
-  --color-accent-ink: #fff0dc;
+  --color-bg: #0b1220;
+  --color-surface: #162032;
+  --color-panel: #111a2b;
+  --color-ink: #e2e8f0;
+  --color-muted: #94a3b8;
+  --color-line: rgb(226 232 240 / 0.12);
+  --color-accent: #14b8a6;
+  --color-accent-ink: #042f2e;
+  --color-mint: #134e4a;
+  --color-mint-ink: #99f6e4;
+  --color-coral: #ff8a6b;
+  --color-coral-ink: #1e293b;
   --color-ok: #4ade80;
   --color-warn: #fbbf24;
+  --color-warn-ink: #fbbf24;
   --color-bad: #f87171;
-  --color-deep: #241012;
-  --color-deep-raise: #34191c;
+  --color-info: #60a5fa;
+  --color-deep: #042f2e;
+  --color-deep-raise: #134e4a;
+  --color-side: #062b29;
+  --color-side-ink: #e2e8f0;
+  --color-side-muted: #7fbfb5;
+  --color-side-active: #134e4a;
+  --color-side-active-ink: #ccfbf1;
+  --color-head: #13302f;
+  --color-head-ink: #99f6e4;
+  --color-wave: #0f2626;
 }
 
 html { background: var(--color-bg); color: var(--color-ink); }
@@ -61,14 +93,14 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 /* Liquid glass: functional layer only (nav, tab bar, floating controls), never cards.
    The one place blur is allowed. Flat tint plus inset specular edges; no gradients. */
 :root {
-  --glass-tint: rgb(255 248 240 / 0.55);
-  --glass-edge: rgb(255 255 255 / 0.7);
-  --glass-rim: rgb(64 30 32 / 0.08);
-  --glass-drop: 0 8px 28px rgb(64 30 32 / 0.12), 0 1px 3px rgb(64 30 32 / 0.08);
+  --glass-tint: rgb(255 255 255 / 0.62);
+  --glass-edge: rgb(255 255 255 / 0.8);
+  --glass-rim: rgb(30 41 59 / 0.08);
+  --glass-drop: 0 8px 28px rgb(30 41 59 / 0.1), 0 1px 3px rgb(30 41 59 / 0.06);
 }
 [data-theme="dark"] {
-  --glass-tint: rgb(87 46 49 / 0.5);
-  --glass-edge: rgb(255 240 220 / 0.22);
+  --glass-tint: rgb(17 26 43 / 0.58);
+  --glass-edge: rgb(226 232 240 / 0.16);
   --glass-rim: rgb(0 0 0 / 0.3);
   --glass-drop: 0 8px 28px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.25);
 }
@@ -91,9 +123,22 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .glass-press:active { transform: scale(0.94); }
 @media (prefers-reduced-transparency: reduce) {
   .glass { background: var(--color-panel); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
-  .glass-clear { background: rgb(64 30 32 / 0.7); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
+  .glass-clear { background: rgb(30 41 59 / 0.7); backdrop-filter: none; -webkit-backdrop-filter: none; } /* design-lint-disable-line */
 }
 
 /* Route loading state: invisible for the first 150ms so fast navigations never flash it. */
 @keyframes route-wait-in { from { opacity: 0; } }
 .route-wait { animation: route-wait-in 160ms var(--ease-out) 150ms backwards; }
+
+/* Cards lift slightly off the page, like the Interface Guide mockups. */
+:root { --card-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.05); }
+[data-theme="dark"] { --card-shadow: 0 1px 2px rgb(0 0 0 / 0.3); }
+
+/* Table heads inside the staff app: a mint band with bold teal labels. Unlayered on purpose so it wins
+   over per-page utility classes; tables only need plain <thead><th>. */
+.app-main table thead th {
+  background: var(--color-head);
+  color: var(--color-head-ink);
+  font-size: 13px;
+  font-weight: 600;
+}

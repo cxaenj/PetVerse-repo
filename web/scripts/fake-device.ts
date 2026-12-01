@@ -15,7 +15,7 @@
  *   --carrier          send tare_mode "carrier"
  *   --retry            post the same measurement twice; the second must be 200 duplicate:true
  *   --unknown          scan unassigned uid 0499AA11, expect 404, then stop
- *   --loop <n>         repeat the flow n times over the seeded uids 04A1B2C3 .. 04E7F8A9
+ *   --loop <n>         repeat the flow n times over the seeded uids 04A1B2C3 (Lurie), 04B7C8D9 (Lucky)
  *   --interval <ms>    delay between live samples (default 500)
  *   --boot <n>         bootCount used in measurement ids (default random 1..9999)
  *   --kill-test        T08: save to --save-base; on a network error print

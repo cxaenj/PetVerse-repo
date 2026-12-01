@@ -20,10 +20,10 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   if ("response" in v) return v.response;
 
   const db = getDb();
-  const existing = db.select().from(schema.validationTests).where(eq(schema.validationTests.test_id, id)).get();
+  const [existing] = await db.select().from(schema.validationTests).where(eq(schema.validationTests.test_id, id));
   if (!existing) return apiError(404, "validation test not found");
 
-  const updated = db
+  const [updated] = await db
     .update(schema.validationTests)
     .set({
       status: v.data.status,
@@ -32,8 +32,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
       updated_at: new Date().toISOString(),
     })
     .where(eq(schema.validationTests.test_id, id))
-    .returning()
-    .get();
+    .returning();
 
   return json(updated);
 }

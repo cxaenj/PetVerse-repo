@@ -3,33 +3,35 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CalendarDays, ChartColumn, ChevronRight, ClipboardList, Layers, Nfc, Pencil, Phone, Stethoscope, Syringe, UserRound, VenusAndMars } from "lucide-react";
 import {
-  ArrowLeft,
-  ChartLine,
-  Check,
-  ClipboardList,
-  Clock,
-  Pencil,
-  Scale,
-  StickyNote,
-  X,
-  type LucideIcon,
-} from "lucide-react";
-import {
-  Button,
-  cn,
+  Breadcrumb,
+  Card,
+  Chip,
+  DUE_LABEL,
+  DueBadge,
   EmptyState,
-  Field,
-  Input,
   PageHeader,
-  Select,
   SpeciesIcon,
-  StatusBadge,
-  Textarea,
+  StageBadge,
+  ageText,
+  dueIn,
+  fmtDate,
+  kg,
+  useLiveRefresh,
+  type DueStatus,
+  type Stage,
 } from "@/components/app";
-import { PetWeightChart } from "./PetWeightChart";
+import { PetPhotoTile } from "./PetPhotoTile";
+import dynamic from "next/dynamic";
 
-type PetData = {
+// Recharts is ~140 kB; the profile shows first and the chart fills in. Placeholder matches the chart height.
+const PetWeightChart = dynamic(() => import("./PetWeightChart").then((m) => m.PetWeightChart), {
+  ssr: false,
+  loading: () => <div className="h-56 w-full animate-pulse rounded-[20px] bg-surface" />,
+});
+
+export type ProfilePet = {
   id: number;
   name: string;
   species: "cat" | "dog";
@@ -39,502 +41,312 @@ type PetData = {
   owner_name: string;
   owner_phone: string | null;
   notes: string | null;
-  created_at: string;
-  tags: { uid: string; pet_id: number | null; first_seen_at: string; registered_at: string | null }[];
-  visits: { id: number; pet_id: number; reason: string | null; status: "open" | "closed"; opened_at: string; closed_at: string | null }[];
-  measurements: {
-    measurement_id: string;
-    pet_id: number;
-    visit_id: number;
-    device_id: string;
-    weight_kg: number;
-    tare_mode: "empty" | "carrier";
-    captured_at: string;
-    time_source: string;
-    save_status: string;
-  }[];
+  photo_updated_at: string | null;
 };
 
-function sanitizeErrorMessage(err: string | undefined | null, fallback: string): string {
-  if (!err) return fallback;
-  if (
-    err.includes("Invalid input:") ||
-    err.includes("expected string") ||
-    err.includes("received null") ||
-    err.includes("SyntaxError") ||
-    err.includes("Internal error")
-  ) {
-    return "Please check the entered information and try again.";
-  }
-  return err;
-}
+export type ProfileVisit = {
+  id: number;
+  opened_at: string;
+  reason: string | null;
+  diagnosis: string | null;
+  stage: Stage;
+  weight_kg: number | null;
+  /** No kept reading yet, but one is held for checking. */
+  held: boolean;
+};
 
-function SectionHead({
-  id,
-  icon: Icon,
-  title,
-  count,
-  unit,
-  aside,
-  dark = false,
-}: {
-  id: string;
-  icon: LucideIcon;
-  title: string;
-  count: number;
-  unit: string;
-  aside?: React.ReactNode;
-  dark?: boolean;
-}) {
+type CareRow = {
+  id: number;
+  item_name: string;
+  kind: "vaccine" | "test";
+  given_at: string;
+  given_by_name: string | null;
+  next_due_at: string | null;
+  visit_id: number | null;
+};
+
+type DueRow = {
+  item_id: number;
+  item_name: string;
+  kind: "vaccine" | "test";
+  last_given_at: string | null;
+  next_due_at: string | null;
+  status: DueStatus;
+};
+
+type Props = {
+  pet: ProfilePet;
+  tagUid: string | null;
+  visits: ProfileVisit[];
+  points: { id: number; at: string; weight_kg: number }[];
+  care: CareRow[];
+  due: DueRow[];
+  isAdmin: boolean;
+};
+
+const SEX: Record<ProfilePet["sex"], string> = { female: "Female", male: "Male", unknown: "Unknown" };
+const KIND: Record<"vaccine" | "test", string> = { vaccine: "Vaccine", test: "Test" };
+const DUE_ORDER: DueStatus[] = ["overdue", "due_soon", "up_to_date", "none"];
+
+function HeroFact({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex items-center gap-3">
-        <span className={cn("grid size-10 place-items-center rounded-full border", dark ? "border-deep-ink/40" : "border-line text-ink")}>
-          <Icon aria-hidden="true" size={17} strokeWidth={1.5} />
-        </span>
-        <div>
-          <h2 id={id} className={cn("text-[15px] font-medium", dark ? "text-deep-ink" : "text-ink")}>
-            {title}
-          </h2>
-          <p className={cn("flex items-baseline gap-1", dark ? "text-deep-muted" : "text-muted")}>
-            <span data-num className={cn("text-[28px] font-light leading-none tracking-[-0.03em]", dark ? "text-deep-ink" : "text-ink")}>
-              {count}
-            </span>
-            <span className="text-xs">{unit}</span>
-          </p>
-        </div>
-      </div>
-      {aside}
+    <div className="flex min-w-0 items-center gap-3">
+      <dt className="shrink-0">
+        {icon}
+        <span className="sr-only">{label}</span>
+      </dt>
+      <dd className="truncate">{children}</dd>
     </div>
   );
 }
 
-export function PetDetailClient({ pet: initialPet }: { pet: PetData }) {
+function dueLine(d: DueRow) {
+  if (!d.next_due_at) return d.last_given_at ? `Last given ${fmtDate(d.last_given_at)}` : "Never given";
+  return `${d.status === "overdue" ? "Was due" : "Due"} ${fmtDate(d.next_due_at)} · ${dueIn(d.next_due_at)}`;
+}
+
+export function PetDetailClient({ pet, tagUid, visits, points, care, due, isAdmin }: Props) {
   const router = useRouter();
-  const [pet, setPet] = useState<PetData>(initialPet);
-  const [isEditing, setIsEditing] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  useLiveRefresh(["queue", "care", "pets"]);
+  const [photo, setPhoto] = useState(pet.photo_updated_at);
+  const [photoSeen, setPhotoSeen] = useState(pet.photo_updated_at);
+  // Take a newer photo stamp from the server after a refresh.
+  if (pet.photo_updated_at !== photoSeen) {
+    setPhotoSeen(pet.photo_updated_at);
+    setPhoto(pet.photo_updated_at);
+  }
 
-  // Form draft state
-  const [name, setName] = useState(initialPet.name);
-  const [species, setSpecies] = useState<"cat" | "dog">(initialPet.species);
-  const [breed, setBreed] = useState(initialPet.breed ?? "");
-  const [sex, setSex] = useState<"male" | "female" | "unknown">(initialPet.sex ?? "unknown");
-  const [birthdate, setBirthdate] = useState(initialPet.birthdate ?? "");
-  const [ownerName, setOwnerName] = useState(initialPet.owner_name ?? "");
-  const [ownerPhone, setOwnerPhone] = useState(initialPet.owner_phone ?? "");
-  const [notes, setNotes] = useState(initialPet.notes ?? "");
-
-  const startEditing = () => {
-    setName(pet.name);
-    setSpecies(pet.species);
-    setBreed(pet.breed ?? "");
-    setSex(pet.sex ?? "unknown");
-    setBirthdate(pet.birthdate ?? "");
-    setOwnerName(pet.owner_name ?? "");
-    setOwnerPhone(pet.owner_phone ?? "");
-    setNotes(pet.notes ?? "");
-    setErr(null);
-    setIsEditing(true);
-  };
-
-  const cancelEditing = () => {
-    setIsEditing(false);
-    setErr(null);
-  };
-
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) {
-      setErr("Please enter the pet's name.");
-      return;
-    }
-    if (!ownerName.trim()) {
-      setErr("Please enter the owner's name.");
-      return;
-    }
-
-    setBusy(true);
-    setErr(null);
-
-    try {
-      const res = await fetch(`/api/pets/${pet.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          species,
-          breed: breed.trim() || null,
-          sex,
-          birthdate: birthdate.trim() || null,
-          owner_name: ownerName.trim(),
-          owner_phone: ownerPhone.trim() || null,
-          notes: notes.trim() || null,
-        }),
-      });
-
-      if (!res.ok) {
-        const body = (await res.json().catch(() => ({}))) as { error?: string };
-        setErr(sanitizeErrorMessage(body.error, "Could not update pet data. Please verify the entered details."));
-      } else {
-        const updated = await res.json();
-        setPet((prev) => ({
-          ...prev,
-          ...updated,
-        }));
-        setIsEditing(false);
-        router.refresh();
-      }
-    } catch {
-      setErr("Unable to reach the server. Please check your connection and try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const chartPoints = [...pet.measurements]
-    .reverse()
-    .map((m) => ({
-      id: m.measurement_id,
-      date: m.captured_at.slice(0, 10),
-      weight_kg: m.weight_kg,
-    }));
-
-  const maxWeight = Math.max(0.001, ...pet.measurements.map((m) => m.weight_kg));
-  const weightsPerVisit = new Map<number, number>();
-  for (const m of pet.measurements) weightsPerVisit.set(m.visit_id, (weightsPerVisit.get(m.visit_id) ?? 0) + 1);
-  const latest = pet.measurements[0] ?? null;
-  const p2 = (n: number) => String(n).padStart(2, "0");
-  const hhmm = (iso: string) => {
-    const d = new Date(iso);
-    return `${p2(d.getHours())}:${p2(d.getMinutes())}`;
-  };
-  const mmdd = (iso: string) => {
-    const d = new Date(iso);
-    return `${p2(d.getMonth() + 1)}/${p2(d.getDate())}`;
-  };
-
-  const metaParts = [
-    pet.species,
-    pet.breed,
-    pet.sex !== "unknown" ? pet.sex : null,
-    pet.owner_name ? `Owner: ${pet.owner_name}` : null,
-    pet.owner_phone ? `Tel: ${pet.owner_phone}` : null,
-    pet.birthdate ? `Born: ${pet.birthdate}` : null,
-  ].filter(Boolean);
+  const age = ageText(pet.birthdate);
+  const latest = points.length ? points[points.length - 1] : null;
+  const groups = DUE_ORDER.map((s) => ({ status: s, rows: due.filter((d) => d.status === s) })).filter((g) => g.rows.length);
+  const overdue = due.filter((d) => d.status === "overdue").length;
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/app/pets"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Back to pets
-        </Link>
-      </div>
-
       <PageHeader
-        title={
-          <span className="inline-flex items-center gap-2.5">
-            <SpeciesIcon species={pet.species} className="h-5 w-5 text-accent" />
-            <span>{pet.name}</span>
-          </span>
-        }
-        description={metaParts.join(" · ")}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {pet.tags.length > 0 ? (
-              pet.tags.map((t) => (
-                <span
-                  key={t.uid}
-                  data-num
-                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-panel px-3 font-mono text-xs text-ink"
-                >
-                  {t.uid}
-                </span>
-              ))
-            ) : (
-              <StatusBadge tone="idle">No tag assigned</StatusBadge>
-            )}
-            <Button
-              variant={isEditing ? "ghost" : "secondary"}
-              size="sm"
-              onClick={isEditing ? cancelEditing : startEditing}
-              className="h-8 rounded-full! px-4"
-            >
-              {isEditing ? (
-                <>
-                  <X className="h-3.5 w-3.5" />
-                  Cancel
-                </>
-              ) : (
-                <>
-                  <Pencil className="h-3.5 w-3.5" />
-                  Edit pet
-                </>
-              )}
-            </Button>
-          </div>
-        }
+        className="mb-0"
+        title="Pet Profile"
+        description={<Breadcrumb items={[{ label: "Pet Profiles", href: "/app/pets" }, { label: pet.name }]} />}
       />
 
-      {isEditing ? (
-        <section aria-labelledby="edit-title" className="rounded-[26px] border border-line bg-panel p-5">
-          <div className="mb-4 flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-full border border-line text-ink">
-              <Pencil aria-hidden="true" size={16} strokeWidth={1.5} />
-            </span>
-            <h2 id="edit-title" className="text-[15px] font-medium text-ink">Edit details for {pet.name}</h2>
+      <Card>
+        <div className="flex flex-col gap-6 md:flex-row md:items-center">
+          <PetPhotoTile
+            petId={pet.id}
+            name={pet.name}
+            species={pet.species}
+            photoUpdatedAt={photo}
+            onChange={(v) => {
+              setPhoto(v);
+              router.refresh();
+            }}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="truncate text-[38px] font-bold leading-none tracking-[-0.03em] text-ink">{pet.name}</h2>
+              {tagUid ? (
+                <span data-num title="Tag ID" className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 font-mono text-[13px] text-ink">
+                  <Nfc aria-hidden="true" size={14} strokeWidth={1.7} />
+                  {tagUid}
+                </span>
+              ) : (
+                <span className="inline-flex h-8 items-center rounded-full border border-dashed border-line px-3 text-[13px] text-muted">No tag</span>
+              )}
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 text-[16px] text-ink sm:w-max">
+              <HeroFact icon={<SpeciesIcon species={pet.species} className="h-5 w-5 text-warn-ink" />} label="Species">{pet.species === "cat" ? "Cat" : "Dog"}</HeroFact>
+              <HeroFact icon={<Layers aria-hidden="true" size={20} strokeWidth={1.6} className="text-ink/80" />} label="Breed">{pet.breed || "Breed not set"}</HeroFact>
+              <HeroFact icon={<VenusAndMars aria-hidden="true" size={20} strokeWidth={1.6} className="text-ink/80" />} label="Sex">{SEX[pet.sex]}</HeroFact>
+              <HeroFact icon={<CalendarDays aria-hidden="true" size={20} strokeWidth={1.6} className="text-ink/80" />} label="Age">
+                {age ? <span data-num title={pet.birthdate ? `Born ${fmtDate(pet.birthdate)}` : undefined}>{age} old</span> : "Age unknown"}
+              </HeroFact>
+            </dl>
           </div>
-          <form onSubmit={handleUpdate} className="space-y-4 [&_input]:rounded-full! [&_input]:px-4 [&_select]:rounded-full! [&_select]:pl-4 [&_textarea]:rounded-[18px]! [&_textarea]:px-4">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Pet Name" id="edit-name">
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  placeholder="e.g. Mingming"
-                />
-              </Field>
-
-              <Field label="Species" id="edit-species">
-                <Select
-                  value={species}
-                  onChange={(e) => setSpecies(e.target.value as "cat" | "dog")}
-                >
-                  <option value="cat">Cat</option>
-                  <option value="dog">Dog</option>
-                </Select>
-              </Field>
-
-              <Field label="Breed" id="edit-breed">
-                <Input
-                  value={breed}
-                  onChange={(e) => setBreed(e.target.value)}
-                  placeholder="e.g. Puspin, Golden Retriever"
-                />
-              </Field>
-
-              <Field label="Sex" id="edit-sex">
-                <Select
-                  value={sex}
-                  onChange={(e) => setSex(e.target.value as "male" | "female" | "unknown")}
-                >
-                  <option value="unknown">Unknown</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                </Select>
-              </Field>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Owner Name" id="edit-owner-name">
-                <Input
-                  value={ownerName}
-                  onChange={(e) => setOwnerName(e.target.value)}
-                  required
-                  placeholder="Owner's full name"
-                />
-              </Field>
-
-              <Field label="Owner Phone" id="edit-owner-phone">
-                <Input
-                  type="tel"
-                  value={ownerPhone}
-                  onChange={(e) => setOwnerPhone(e.target.value)}
-                  placeholder="e.g. 0917-123-4567"
-                />
-              </Field>
-
-              <Field label="Birthdate" id="edit-birthdate">
-                <Input
-                  type="date"
-                  value={birthdate}
-                  onChange={(e) => setBirthdate(e.target.value)}
-                />
-              </Field>
-            </div>
-
-            <Field label="Notes & Allergies" id="edit-notes">
-              <Textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Medical history, special diet, temperament, or allergies..."
-                rows={3}
-              />
-            </Field>
-
-            {err ? <p className="text-xs text-bad">{err}</p> : null}
-
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-              <Button type="button" variant="ghost" onClick={cancelEditing} disabled={busy} className="rounded-full! px-5">
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy} className="rounded-full! px-5">
-                <Check className="h-4 w-4" />
-                {busy ? "Saving changes..." : "Save changes"}
-              </Button>
-            </div>
-          </form>
-        </section>
-      ) : null}
-
-      {!isEditing && pet.notes ? (
-        <section aria-label="Notes" className="flex gap-3 rounded-[26px] border border-line bg-panel p-5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink">
-            <StickyNote aria-hidden="true" size={16} strokeWidth={1.5} />
-          </span>
-          <div>
-            <h2 className="text-[15px] font-medium text-ink">Notes</h2>
-            <p className="mt-1 whitespace-pre-wrap text-sm text-muted">{pet.notes}</p>
+          <div className="flex flex-col gap-3 text-[16px] text-ink md:border-l md:border-line md:pl-8">
+            <p className="flex items-center gap-3">
+              <UserRound aria-hidden="true" size={22} strokeWidth={1.6} className="text-ink/80" />
+              Owner: {pet.owner_name || "—"}
+            </p>
+            {pet.owner_phone ? (
+              <a href={`tel:${pet.owner_phone.replace(/[^\d+]/g, "")}`} data-num className="flex items-center gap-3 hover:text-accent">
+                <Phone aria-hidden="true" size={22} strokeWidth={1.6} className="text-ink/80" />
+                {pet.owner_phone}
+              </a>
+            ) : (
+              <p className="flex items-center gap-3 text-muted">
+                <Phone aria-hidden="true" size={22} strokeWidth={1.6} />
+                No phone
+              </p>
+            )}
           </div>
-        </section>
-      ) : null}
-
-      <section aria-labelledby="history-title" className="space-y-3 rounded-[26px] border border-line bg-panel p-5">
-        <SectionHead
-          id="history-title"
-          icon={ChartLine}
-          title="Weight history"
-          count={pet.measurements.length}
-          unit={pet.measurements.length === 1 ? "measurement" : "measurements"}
-        />
-        <PetWeightChart points={chartPoints} />
-      </section>
+          {isAdmin ? (
+            <Link
+              href="/app/admin/pets"
+              className="inline-flex h-11 items-center gap-2.5 self-start rounded-full border-2 border-accent px-5 text-[15px] font-semibold text-accent transition-colors duration-150 hover:bg-mint md:ml-2"
+            >
+              <Pencil aria-hidden="true" size={18} strokeWidth={1.8} />
+              Edit Profile
+            </Link>
+          ) : null}
+        </div>
+        {pet.notes ? (
+          <p className="mt-5 whitespace-pre-wrap border-t border-line pt-3 text-sm text-muted">
+            <span className="font-medium text-ink">Notes: </span>
+            {pet.notes}
+          </p>
+        ) : null}
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section aria-labelledby="ledger-title" className="rounded-[26px] border border-line bg-panel p-5">
-          <SectionHead
-            id="ledger-title"
-            icon={Scale}
-            title="Weight ledger"
-            count={pet.measurements.length}
-            unit={pet.measurements.length === 1 ? "reading" : "readings"}
-            aside={
-              latest ? (
-                <span className="text-right text-xs text-muted">
-                  Latest
-                  <span data-num className="block font-mono text-[15px] text-ink">
-                    {latest.weight_kg.toFixed(3)} kg
-                  </span>
-                </span>
-              ) : null
-            }
-          />
-          {pet.measurements.length === 0 ? (
-            <div className="mt-4 rounded-[20px] border border-dashed border-line p-6">
-              <EmptyState icon={Scale} title="No measurements yet." />
-            </div>
-          ) : (
-            <ol className="mt-4 flex flex-col gap-2">
-              {pet.measurements.map((m) => {
-                const pct = (m.weight_kg / maxWeight) * 100;
-                const saved = m.save_status === "saved";
-                return (
-                  <li
-                    key={m.measurement_id}
-                    title={m.measurement_id}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-[20px] border border-line px-4 py-3 transition-colors duration-150 hover:bg-surface sm:grid-cols-[92px_minmax(0,1fr)_auto_auto]"
-                  >
-                    <span data-num className="text-xs text-muted">
-                      <span className="block text-ink">{mmdd(m.captured_at)}</span>
-                      {hhmm(m.captured_at)}
-                    </span>
-                    <span data-num className="justify-self-end font-mono text-[15px] font-medium text-ink sm:order-3">
-                      {m.weight_kg.toFixed(3)}
-                      <span className="ml-0.5 text-[11px] font-normal text-muted">kg</span>
-                    </span>
-                    <span aria-hidden="true" className="col-span-2 h-2.5 overflow-hidden rounded-full bg-ink/8 sm:order-2 sm:col-span-1">
-                      <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.max(4, pct)}%` }} />
-                    </span>
-                    <span className="col-span-2 flex items-center gap-1.5 sm:order-4 sm:col-span-1">
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-0.5 text-[11px]",
-                          m.tare_mode === "carrier" ? "border-warn/40 text-warn" : "border-line text-muted",
-                        )}
-                      >
-                        {m.tare_mode === "carrier" ? "Carrier" : "Empty"}
-                      </span>
-                      <span
-                        title={`Save status: ${m.save_status}`}
-                        className={cn(
-                          "grid size-6 place-items-center rounded-full",
-                          saved ? "bg-ok text-panel" : "border border-warn text-warn",
-                        )}
-                      >
-                        {saved ? <Check aria-hidden="true" size={13} strokeWidth={2.5} /> : <Clock aria-hidden="true" size={12} />}
-                        <span className="sr-only">{m.save_status}</span>
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </section>
+        <Card
+          icon={ChartColumn}
+          title="Weight History"
+          actions={
+            latest ? (
+              <span className="text-xs text-muted">
+                Latest <span data-num className="font-medium text-ink">{kg(latest.weight_kg)}</span> · {fmtDate(latest.at)}
+              </span>
+            ) : null
+          }
+        >
+          <PetWeightChart points={points} name={pet.name} />
+          {points.length ? (
+            <p className="mt-2 text-xs text-muted">One point per visit, using the reading that was kept.</p>
+          ) : null}
+        </Card>
 
-        <section aria-labelledby="timeline-title" className="rounded-[26px] bg-deep p-5 text-deep-ink">
-          <SectionHead
-            id="timeline-title"
-            icon={ClipboardList}
-            title="Visit timeline"
-            count={pet.visits.length}
-            unit={pet.visits.length === 1 ? "visit" : "visits"}
-            dark
-          />
-          {pet.visits.length === 0 ? (
-            <p className="mt-4 rounded-[20px] border border-dashed border-deep-line p-6 text-center text-sm text-deep-muted">
-              No visits yet. Scan this pet&apos;s tag at the station to open one.
-            </p>
+        <Card
+          icon={CalendarDays}
+          title="Due List"
+          actions={overdue ? <DueBadge status="overdue">{overdue} overdue</DueBadge> : null}
+        >
+          {groups.length === 0 ? (
+            <EmptyState icon={Syringe} title="No vaccines or tests apply." className="py-8">
+              Care schedules are set in Admin.
+            </EmptyState>
           ) : (
-            <ol className="relative mt-5 ml-2 border-l border-deep-line">
-              {pet.visits.map((v) => {
-                const open = v.status === "open";
-                const d = new Date(v.opened_at);
-                const n = weightsPerVisit.get(v.id) ?? 0;
-                return (
-                  <li key={v.id} className="relative pb-5 pl-6 last:pb-0">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute -left-[7px] top-1.5 size-3.5 rounded-full border-2",
-                        open ? "border-accent bg-accent" : "border-deep-muted bg-deep",
-                      )}
-                    />
-                    <div className="rounded-[20px] border border-deep-line bg-deep-raise px-4 py-3 transition-colors duration-150 hover:border-deep-ink/30">
-                      <div className="flex items-start justify-between gap-3">
-                        <p data-num className="leading-none">
-                          <span className="text-[28px] font-light tracking-[-0.03em]">{d.getDate()}</span>
-                          <span className="ml-1.5 text-xs text-deep-muted">
-                            {d.toLocaleString("en", { month: "short" })} {d.getFullYear()} · {hhmm(v.opened_at)}
-                          </span>
-                        </p>
-                        <span
-                          className={cn(
-                            "rounded-full px-2.5 py-0.5 text-[11px] font-medium",
-                            open ? "bg-accent text-accent-ink" : "border border-deep-line text-deep-muted",
-                          )}
-                        >
-                          {open ? "Open" : "Closed"}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm">{v.reason || "Intake check"}</p>
-                      <p data-num className="mt-0.5 text-xs text-deep-muted">
-                        Visit #{v.id} · {n} {n === 1 ? "weight" : "weights"}
-                        {v.closed_at ? ` · closed ${hhmm(v.closed_at)}` : ""}
-                      </p>
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="space-y-4">
+              {groups.map((g) => (
+                <section key={g.status} aria-label={DUE_LABEL[g.status]}>
+                  <h3 className="mb-1.5 flex items-center gap-2 text-xs font-medium text-muted">
+                    {DUE_LABEL[g.status]}
+                    <span data-num>{g.rows.length}</span>
+                  </h3>
+                  <ul className="divide-y divide-line">
+                    {g.rows.map((d) => (
+                      <li key={d.item_id} className="flex items-center justify-between gap-3 py-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm text-ink">
+                            {d.item_name} <span className="text-xs text-muted">{KIND[d.kind]}</span>
+                          </p>
+                          <p data-num className="truncate text-xs text-muted">{dueLine(d)}</p>
+                        </div>
+                        <DueBadge status={d.status} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
-        </section>
+        </Card>
       </div>
+
+      <Card icon={Syringe} title="Vaccine & Test History" padded={false}>
+        {care.length === 0 ? (
+          <EmptyState icon={Syringe} title="Nothing given yet." className="py-10">
+            Vaccines and tests recorded on a visit appear here.
+          </EmptyState>
+        ) : (
+          <>
+            <table className="hidden w-full text-sm sm:table">
+              <caption className="sr-only">Vaccine and test history</caption>
+              <thead>
+                <tr className="text-left text-xs text-muted">
+                  <th scope="col" className="px-4 py-2.5 font-medium">Item</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Given</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">By</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Next due</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium"><span className="sr-only">Visit</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line border-t border-line">
+                {care.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-3">
+                      <span className="text-ink">{r.item_name}</span>{" "}
+                      <span className="text-xs text-muted">{KIND[r.kind]}</span>
+                    </td>
+                    <td data-num className="px-4 py-3 text-ink">{fmtDate(r.given_at)}</td>
+                    <td className="px-4 py-3 text-ink">{r.given_by_name ?? "—"}</td>
+                    <td data-num className="px-4 py-3 text-ink">{r.next_due_at ? fmtDate(r.next_due_at) : "—"}</td>
+                    <td className="px-4 py-3 text-right">
+                      {r.visit_id ? (
+                        <Link href={`/app/visits/${r.visit_id}`} className="text-xs text-accent underline-offset-2 hover:underline">
+                          Visit
+                        </Link>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <ul className="divide-y divide-line sm:hidden">
+              {care.map((r) => (
+                <li key={r.id} className="px-4 py-3">
+                  <p className="text-sm text-ink">
+                    {r.item_name} <span className="text-xs text-muted">{KIND[r.kind]}</span>
+                  </p>
+                  <p data-num className="mt-0.5 text-xs text-muted">
+                    Given {fmtDate(r.given_at)} by {r.given_by_name ?? "—"}
+                    {r.next_due_at ? ` · next ${fmtDate(r.next_due_at)}` : ""}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Card>
+
+      <Card
+        icon={ClipboardList}
+        title="Past Visits"
+        actions={<span data-num className="text-xs text-muted">{visits.length} {visits.length === 1 ? "visit" : "visits"}</span>}
+        padded={false}
+      >
+        {visits.length === 0 ? (
+          <EmptyState icon={ClipboardList} title="No visits yet." className="py-10">
+            Scan this pet&apos;s tag at the scale to open one.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {visits.map((v) => (
+              <li key={v.id}>
+                <Link
+                  href={`/app/visits/${v.id}`}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors duration-150 hover:bg-surface sm:grid-cols-[120px_minmax(0,1fr)_auto_auto_auto]"
+                >
+                  <span data-num className="text-sm text-ink">{fmtDate(v.opened_at)}</span>
+                  <span className="col-span-2 row-start-2 min-w-0 sm:col-span-1 sm:row-start-auto">
+                    <span className="block truncate text-sm text-ink">{v.reason || "Intake check"}</span>
+                    <span className="flex items-center gap-1 truncate text-xs text-muted">
+                      <Stethoscope aria-hidden="true" size={12} strokeWidth={1.8} className="shrink-0" />
+                      {v.diagnosis || "No diagnosis recorded"}
+                    </span>
+                  </span>
+                  <span data-num className="justify-self-end text-sm text-ink sm:order-none">
+                    {v.weight_kg !== null ? kg(v.weight_kg) : v.held ? <Chip tone="warn">Held</Chip> : <span className="text-muted">–</span>}
+                  </span>
+                  <span className="col-span-2 sm:col-span-1">
+                    <StageBadge stage={v.stage} />
+                  </span>
+                  <ChevronRight aria-hidden="true" size={16} className="hidden text-muted sm:block" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

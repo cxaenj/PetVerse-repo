@@ -29,7 +29,7 @@ describe("bus", () => {
     const got: string[] = [];
     const before = listenerCount();
     const off = subscribe((e) => got.push(e.type));
-    publish({ type: "saved", measurement_id: "x-1-1", pet_id: 1, weight_kg: 4.3, tare_mode: "empty", at: "t" });
+    publish({ type: "saved", measurement_id: "x-1-1", pet_id: 1, visit_id: 1, weight_kg: 4.3, tare_mode: "empty", held: false, at: "t" });
     off();
     expect(got).toEqual(["saved"]);
     expect(listenerCount()).toBe(before);

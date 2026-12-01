@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   try {
     const r = await readDeviceBody(req, ScanSchema, deviceKeyOk);
     if ("response" in r) return r.response;
-    const result = handleScan(r.data);
+    const result = await handleScan(r.data);
     return json(result.body, result.status);
   } catch (err: unknown) {
     console.error("API /api/device/scan error:", err);

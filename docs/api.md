@@ -26,8 +26,8 @@ Errors are `{ "error": "<message>" }`: 400 validation, 401 bad/missing device ke
 { "device_id": "petverse-01", "uid": "04A1B2C3" }
 ```
 UID is normalised (uppercase hex, separators removed, 8–20 chars). Every scan is logged in `scan_events`.
-- Known & assigned → `200 { "pet_id": 1, "name": "Mingming", "species": "cat", "visit_id": 12, "last_weight_kg": 4.3 }` (opens today's visit if none is open)
-- Unknown or unassigned → `404 { "unknown": true, "uid": "04A1B2C3" }` (an unseen UID is added to `tags` with no pet)
+- Known & assigned → `200 { "pet_id": 1, "name": "Lurie", "species": "cat", "visit_id": 12, "last_weight_kg": 3.0 }` (opens today's visit if none is open and puts it at the back of the vet queue; `last_weight_kg` is the last *kept* reading from an earlier visit)
+- Unknown or unassigned → `404 { "unknown": true, "uid": "0499AA11" }` (an unseen UID is added to `tags` with no pet, and one open "unknown tag" flag is raised for staff)
 
 ## POST /api/measurements
 ```json
@@ -35,7 +35,8 @@ UID is normalised (uppercase hex, separators removed, 8–20 chars). Every scan 
   "weight_kg": 4.31, "tare_mode": "empty" }
 ```
 `measurement_id` = `<device_id>-<bootCount>-<seq>`, matching `^[A-Za-z0-9-]{3,64}$`. `weight_kg` > 0 and ≤ 60, stored rounded to 3 decimals. `tare_mode` ∈ empty, carrier.
-- New → `201 { "saved": true, "measurement_id": "...", "duplicate": false }`
+- New → `201 { "saved": true, "measurement_id": "...", "duplicate": false, "held": false }`
+- More than 20% off the pet's expected (last kept) weight → still `201` with `"held": true`: the reading is stored as `held` and a weight flag opens for staff (Confirm / Reassign / Re-weigh). Firmware may ignore `held`; it must still show Saved.
 - Same id again → `200 { ..., "duplicate": true }` (no new row; retry-safe)
 - Visit not this pet's, or visit closed → `409`
 

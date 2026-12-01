@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { getDb, schema } from "@/db/client";
-import { isStaffRequest, unauthorized } from "@/server/auth";
+import { guard } from "@/server/guard";
+import { audit } from "@/server/users";
+import { publish } from "@/lib/bus";
 import { json, readJson, validate } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -18,12 +20,13 @@ const CreatePetSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!(await isStaffRequest(req))) return unauthorized();
+  const g = await guard(req);
+  if ("response" in g) return g.response;
   const v = validate(CreatePetSchema, await readJson(req));
   if ("response" in v) return v.response;
   const d = v.data;
 
-  const row = getDb()
+  const [row] = await getDb()
     .insert(schema.pets)
     .values({
       name: d.name,
@@ -36,8 +39,9 @@ export async function POST(req: Request) {
       notes: d.notes,
       created_at: new Date().toISOString(),
     })
-    .returning()
-    .get();
+    .returning();
 
+  await audit(g.user, "pet.create", "pet", row.id, `${row.name} (${row.owner_name})`);
+  publish({ type: "changed", scope: "pets", at: new Date().toISOString() });
   return json(row, 201);
 }

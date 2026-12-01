@@ -1,34 +1,16 @@
-import { eq } from "drizzle-orm";
-import { getDb, schema } from "@/db/client";
-import { isStaffRequest, unauthorized } from "@/server/auth";
+import { setStage } from "@/server/clinic";
+import { guard, idParam } from "@/server/guard";
 import { apiError, json } from "@/server/http";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+/** Kept for older clients: same as stage "done". */
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
-  if (!(await isStaffRequest(req))) return unauthorized();
-  const { id } = await context.params;
-  const visitId = Number(id);
-  if (!Number.isInteger(visitId) || visitId <= 0) {
-    return apiError(400, "invalid visit id");
-  }
-
-  const db = getDb();
-  const existing = db.select().from(schema.visits).where(eq(schema.visits.id, visitId)).get();
-  if (!existing) {
-    return apiError(404, "visit not found");
-  }
-  if (existing.status === "closed") {
-    return json(existing);
-  }
-
-  const updated = db
-    .update(schema.visits)
-    .set({ status: "closed", closed_at: new Date().toISOString() })
-    .where(eq(schema.visits.id, visitId))
-    .returning()
-    .get();
-
-  return json(updated);
+  const g = await guard(req);
+  if ("response" in g) return g.response;
+  const id = idParam((await context.params).id);
+  if (!id) return apiError(400, "invalid visit id");
+  const row = await setStage(id, "done", g.user);
+  return row ? json(row) : apiError(404, "visit not found");
 }

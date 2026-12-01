@@ -12,3 +12,11 @@ export { Card, type CardProps } from "./Card";
 export { SpeciesIcon, type SpeciesIconProps } from "./SpeciesIcon";
 export { BrandMark } from "./BrandMark";
 export { Pagination, usePagination, pageList, type PaginationProps } from "./Pagination";
+export { PetAvatar, petPhotoUrl, preparePetPhoto, announcePetPhoto, usePetPhoto, SpeciesSilhouette, type PetAvatarProps } from "./PetAvatar";
+export {
+  Chip, WeightBadge, DueBadge, DueSummaryBadge, StageBadge,
+  kg, pctText, fmtTime, fmtDate, fmtDateTime, timeAgo, dueIn, ageText, DUE_LABEL, STAGE_LABEL,
+  type ChipTone, type WeightStatus, type DueStatus, type Stage,
+} from "./Clinic";
+export { useLiveRefresh, sendJson } from "./live";
+export { Breadcrumb } from "./Breadcrumb";

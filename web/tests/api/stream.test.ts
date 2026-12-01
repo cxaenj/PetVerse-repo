@@ -2,12 +2,13 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { publish, listenerCount } from "@/lib/bus";
 import { GET as staffStream } from "@/app/api/stream/route";
 import { GET as publicStream } from "@/app/api/stream/public/route";
-import { STAFF_COOKIE, createStaffToken } from "@/server/auth";
+import { STAFF_COOKIE } from "@/server/auth";
+import { freshDb, staffToken } from "./helpers";
 
-beforeEach(() => {
-  process.env.STAFF_PASSCODE = "letmein";
+beforeEach(async () => {
+  await freshDb();
 });
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
 });
 
@@ -33,11 +34,11 @@ async function readUntil(res: Response, until: RegExp): Promise<string> {
   return text;
 }
 
-const staffCookie = async () => `${STAFF_COOKIE}=${encodeURIComponent(await createStaffToken())}`;
+const staffCookie = async () => `${STAFF_COOKIE}=${encodeURIComponent(await staffToken())}`;
 
 const liveEvt = { type: "live", device_id: "petverse-01", weight_kg: 4.31, stable: true, stable_count: 8, state: "STABLE", pet_id: 1 } as const;
 const scanEvt = { type: "scan", device_id: "petverse-01", uid: "04A1B2C3", pet: { pet_id: 1, name: "Mingming", species: "cat", visit_id: 1, last_weight_kg: 4.3 }, at: "t" } as const;
-const savedEvt = { type: "saved", measurement_id: "petverse-01-1-1", pet_id: 1, weight_kg: 4.31, tare_mode: "empty", at: "t" } as const;
+const savedEvt = { type: "saved", measurement_id: "petverse-01-1-1", pet_id: 1, visit_id: 1, weight_kg: 4.31, tare_mode: "empty", held: false, at: "t" } as const;
 
 describe("GET /api/stream", () => {
   it("requires a staff cookie", async () => {

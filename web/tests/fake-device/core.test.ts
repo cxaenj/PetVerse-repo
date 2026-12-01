@@ -174,8 +174,8 @@ describe("parseArgs", () => {
 });
 
 describe("SEEDED_UIDS", () => {
-  it("lists the five seeded tags", () =>
-    expect(SEEDED_UIDS).toEqual(["04A1B2C3", "04B7C8D9", "04C1D2E3", "04D4E5F6", "04E7F8A9"]));
+  it("lists the two linked demo tags (Lurie, Lucky)", () =>
+    expect(SEEDED_UIDS).toEqual(["04A1B2C3", "04B7C8D9"]));
 });
 
 describe("classifyAck", () => {

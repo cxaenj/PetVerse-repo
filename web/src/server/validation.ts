@@ -14,27 +14,15 @@ export function buildValidationCsv(
   return [header, ...rows].join("\n") + "\n";
 }
 
-export function computeValidationSummary() {
-  const { tests, trials } = getValidation();
-  const publicMetrics = getPublicMetrics();
+export async function computeValidationSummary() {
   const db = getDb();
-
-  const allScans = db
-    .select({
-      uid: schema.scanEvents.uid,
-      matched_pet_id: schema.scanEvents.matched_pet_id,
-    })
-    .from(schema.scanEvents)
-    .all();
-
-  const assignedTags = new Map(
-    db
-      .select({ uid: schema.tags.uid, pet_id: schema.tags.pet_id })
-      .from(schema.tags)
-      .where(isNotNull(schema.tags.pet_id))
-      .all()
-      .map((t) => [t.uid, t.pet_id]),
-  );
+  const [{ tests, trials }, publicMetrics, allScans, tagRows] = await Promise.all([
+    getValidation(),
+    getPublicMetrics(),
+    db.select({ uid: schema.scanEvents.uid, matched_pet_id: schema.scanEvents.matched_pet_id }).from(schema.scanEvents),
+    db.select({ uid: schema.tags.uid, pet_id: schema.tags.pet_id }).from(schema.tags).where(isNotNull(schema.tags.pet_id)),
+  ]);
+  const assignedTags = new Map(tagRows.map((t) => [t.uid, t.pet_id]));
 
   let assocTotal = 0;
   let assocCorrect = 0;

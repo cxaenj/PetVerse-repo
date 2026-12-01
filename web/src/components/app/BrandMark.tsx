@@ -11,7 +11,16 @@ export const EAR_PATH = "M318 100V166C318 182 310 193 297 198";
  * PetVerse mark: a cat and a dog joined by a puzzle piece (same drawing as public/brand/mark.svg).
  * Cat in ink, dog in muted, so both follow the light/dark theme. `size` is the height; width is ~1.34x.
  */
-export function BrandMark({ size = 20, className }: { size?: number; className?: string }) {
+const TONES = {
+  plain: ["fill-ink", "fill-muted"],
+  /** White on the teal sidebar. */
+  inverse: ["fill-side-ink", "fill-side-muted"],
+  /** Teal, for the login page. */
+  brand: ["fill-accent", "fill-[color:var(--color-avatar)]"],
+} as const;
+
+export function BrandMark({ size = 20, className, tone = "plain" }: { size?: number; className?: string; tone?: keyof typeof TONES }) {
+  const [cat, dog] = TONES[tone];
   const ear = `ear-${useId().replace(/:/g, "")}`;
   return (
     <svg
@@ -27,8 +36,8 @@ export function BrandMark({ size = 20, className }: { size?: number; className?:
           <path d={EAR_PATH} fill="none" stroke="#000" strokeWidth="9" strokeLinecap="round" />
         </mask>
       </defs>
-      <path d={CAT_PATH} className="fill-ink" />
-      <path d={DOG_PATH} className="fill-muted" mask={`url(#${ear})`} />
+      <path d={CAT_PATH} className={cat} />
+      <path d={DOG_PATH} className={dog} mask={`url(#${ear})`} />
     </svg>
   );
 }

@@ -3,7 +3,7 @@
  * The stability rule mirrors the firmware StabilityWindow (Task C1).
  */
 
-export const SEEDED_UIDS = ["04A1B2C3", "04B7C8D9", "04C1D2E3", "04D4E5F6", "04E7F8A9"] as const;
+export const SEEDED_UIDS = ["04A1B2C3", "04B7C8D9"] as const;
 export const UNKNOWN_UID = "0499AA11";
 export const DEFAULT_KEY = "dev-key-change-me";
 

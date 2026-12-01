@@ -13,19 +13,22 @@
     "db:clear": "PATH=\"/opt/homebrew/bin:$PATH\" tsx src/db/clear.ts",
     "fake-device": "tsx scripts/fake-device.ts",
     "lint:design": "node scripts/design-lint.mjs",
-    "motion:css": "PATH=\"/opt/homebrew/bin:$PATH\" tsx scripts/gen-motion-css.ts"
+    "motion:css": "PATH=\"/opt/homebrew/bin:$PATH\" tsx scripts/gen-motion-css.ts",
+    "db:migrate": "PATH=\"/opt/homebrew/bin:$PATH\" tsx src/db/migrate.ts",
+    "db:import-sqlite": "PATH=\"/opt/homebrew/bin:$PATH\" tsx scripts/import-sqlite.ts"
   },
   "dependencies": {
-    "better-sqlite3": "^13.2.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.84.0",
     "next": "15.5.29",
+    "postgres": "^3.4.10",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "recharts": "^3.11.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.16",
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
@@ -33,6 +36,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "better-sqlite3": "^13.2.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",

@@ -3,7 +3,10 @@ import type { Live, ScanFound, Heartbeat, TareMode } from "@/contracts/device";
 export type BusEvent =
   | ({ type: "live" } & Live)
   | { type: "scan"; device_id: string; uid: string; pet: ScanFound | null; at: string }
-  | { type: "saved"; measurement_id: string; pet_id: number; weight_kg: number; tare_mode: TareMode; at: string }
+  | { type: "saved"; measurement_id: string; pet_id: number; visit_id: number; weight_kg: number; tare_mode: TareMode; held: boolean; at: string }
+  /** Something staff pages show was written; pages in this scope should refresh. */
+  | { type: "changed"; scope: "queue" | "flags" | "care" | "pets" | "admin"; at: string }
+  | { type: "photo"; pet_id: number; photo_updated_at: string | null; at: string }
   | { type: "heartbeat"; device_id: string; online: true; rssi: number; parts: Heartbeat["parts"]; state: Heartbeat["state"]; at: string };
 
 type Listener = (e: BusEvent) => void;

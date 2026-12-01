@@ -12,14 +12,14 @@ import {
 import { cn } from "./cn";
 
 const CONTROL =
-  "h-9 w-full rounded-sm border border-line bg-panel px-3 text-sm text-ink transition-colors duration-150 " +
+  "w-full border border-line bg-panel px-4 text-sm text-ink transition-colors duration-150 " +
   "placeholder:text-muted/70 hover:border-muted/40 focus-visible:border-accent " +
   "aria-[invalid=true]:border-bad disabled:opacity-50";
 
 export type InputProps = InputHTMLAttributes<HTMLInputElement>;
 
 export function Input({ className, ...rest }: InputProps) {
-  return <input className={cn(CONTROL, className)} {...rest} />;
+  return <input className={cn(CONTROL, "h-10 rounded-full", className)} {...rest} />;
 }
 
 export type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
@@ -28,7 +28,7 @@ export type SelectProps = SelectHTMLAttributes<HTMLSelectElement>;
 export function Select({ className, children, ...rest }: SelectProps) {
   return (
     <span className="relative block">
-      <select className={cn(CONTROL, "appearance-none pr-9", className)} {...rest}>
+      <select className={cn(CONTROL, "h-10 appearance-none rounded-full pr-9", className)} {...rest}>
         {children}
       </select>
       <ChevronDown
@@ -46,7 +46,7 @@ export type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
 export function Textarea({ className, ...rest }: TextareaProps) {
   return (
     <textarea
-      className={cn(CONTROL, "h-auto min-h-[72px] resize-y py-2", className)}
+      className={cn(CONTROL, "min-h-[72px] resize-y rounded-[18px] py-2", className)}
       {...rest}
     />
   );

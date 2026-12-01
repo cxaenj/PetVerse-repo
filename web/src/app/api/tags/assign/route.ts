@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { linkTag } from "@/server/clinic";
+import { guard } from "@/server/guard";
 import { getDb, schema } from "@/db/client";
 import { normalizeUid } from "@/lib/uid";
-import { isStaffRequest, unauthorized } from "@/server/auth";
 import { apiError, json, readJson, validate } from "@/server/http";
 
 export const runtime = "nodejs";
@@ -17,18 +18,16 @@ const AssignSchema = z.object({
   pet_id: z.number().int().positive().nullable(),
 });
 
-/** Assign a tag to a pet (registered_at = now) or unassign it (pet_id null, registered_at null). */
+/** Link a tag to a pet (registered_at = now) or unlink it (pet_id null). Resolves its unknown-tag flag. */
 export async function POST(req: Request) {
-  if (!(await isStaffRequest(req))) return unauthorized();
+  const g = await guard(req);
+  if ("response" in g) return g.response;
   const v = validate(AssignSchema, await readJson(req));
   if ("response" in v) return v.response;
   const { uid, pet_id } = v.data;
   const db = getDb();
-  if (pet_id !== null && !db.select({ id: schema.pets.id }).from(schema.pets).where(eq(schema.pets.id, pet_id)).get()) {
+  if (pet_id !== null && (await db.select({ id: schema.pets.id }).from(schema.pets).where(eq(schema.pets.id, pet_id))).length === 0) {
     return apiError(404, "pet not found");
   }
-  const set = { pet_id, registered_at: pet_id === null ? null : new Date().toISOString() };
-  const row = db.insert(schema.tags).values({ uid, ...set })
-    .onConflictDoUpdate({ target: schema.tags.uid, set }).returning().get();
-  return json(row);
+  return json(await linkTag(uid, pet_id, g.user));
 }

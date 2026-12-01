@@ -5,10 +5,10 @@ export type StatusTone = "ok" | "warn" | "bad" | "idle" | "info";
 
 const TONE: Record<StatusTone, string> = {
   ok: "text-ok",
-  warn: "text-warn",
+  warn: "text-warn-ink",
   bad: "text-bad",
   idle: "text-muted",
-  info: "text-accent",
+  info: "text-info",
 };
 
 export type StatusBadgeProps = {

@@ -1,9 +1,6 @@
-import { computeValidationSummary } from "@/server/validation";
-import { ValidationClient } from "./ValidationClient";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function ValidationPage() {
-  const data = computeValidationSummary();
-  return <ValidationClient tests={data.tests} trials={data.trials} metrics={data.metrics} />;
+/** Moved in the Interface Guide layout. */
+export default function Moved() {
+  redirect("/app/admin/validation");
 }

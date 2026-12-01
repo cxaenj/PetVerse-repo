@@ -9,12 +9,16 @@ export type PageHeaderProps = {
   className?: string;
 };
 
+/**
+ * Bold page title with a one-line subtitle. On desktop the right side is kept clear for the
+ * notification bell and account menu that AppShell pins to the top-right corner.
+ */
 export function PageHeader({ title, description, actions, className }: PageHeaderProps) {
   return (
-    <header className={cn("mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3", className)}>
+    <header className={cn("mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:min-h-[72px] lg:pr-[300px]", className)}>
       <div className="min-w-0">
-        <h1 className="text-[40px] font-normal leading-none tracking-[-0.04em] text-ink md:text-[52px]">{title}</h1>
-        {description ? <p className="mt-3 max-w-[65ch] text-[15px] text-muted">{description}</p> : null}
+        <h1 className="text-[32px] font-bold leading-[1.05] tracking-[-0.03em] text-ink md:text-[40px]">{title}</h1>
+        {description ? <div className="mt-2 max-w-[65ch] text-[16px] text-ink/70">{description}</div> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>

@@ -1,16 +1,6 @@
-import { listPets, listTags } from "@/server/queries";
-import { TagsClient } from "./TagsClient";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default function TagsPage() {
-  const tags = listTags();
-  const pets = listPets().map((p) => ({
-    id: p.id,
-    name: p.name,
-    species: p.species,
-    assignedTagCount: p.tag_uids.length,
-  }));
-
-  return <TagsClient tags={tags} pets={pets} />;
+/** Moved in the Interface Guide layout. */
+export default function Moved() {
+  redirect("/app/admin/tags");
 }
