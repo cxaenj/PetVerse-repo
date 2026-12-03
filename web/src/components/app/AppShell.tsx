@@ -4,25 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useOptimistic, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import {
-  Bell,
-  CalendarDays,
-  Ellipsis,
-  LoaderCircle,
-  LogOut,
-  Moon,
-  MonitorCheck,
-  PawPrint,
-  ScanLine,
-  Search,
-  Settings,
-  Sun,
-  TriangleAlert,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Bell, CalendarDays, Ellipsis, LoaderCircle, LogOut, MonitorCheck, Moon, PawPrint, ScanLine, Search, Settings, Sun, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import type { Role } from "@/server/auth";
 import { BrandMark } from "./BrandMark";
+import { FlagsMenu } from "./FlagsMenu";
 import { cn } from "./cn";
 import { THEME_KEY } from "./theme";
 
@@ -260,19 +245,11 @@ function AccountMenu({ user }: { user: ShellUser }) {
   );
 }
 
-/** Desktop top-right corner: the flags bell. */
+/** Desktop top-right corner: the flags bell, which opens the newest open flags. */
 function TopBar({ openFlags }: { openFlags: number }) {
   return (
     <div className="absolute right-6 top-6 z-20 hidden lg:flex xl:right-8">
-      <Link
-        href="/app/flags"
-        aria-label={openFlags > 0 ? `Flags, ${openFlags} open` : "Flags"}
-        title="Flags"
-        className="glass-press relative grid size-11 place-items-center rounded-full text-ink hover:bg-ink/6"
-      >
-        <Bell aria-hidden="true" size={26} strokeWidth={1.7} />
-        {openFlags > 0 ? <span aria-hidden="true" className="absolute right-2 top-1.5 size-2.5 rounded-full bg-bad ring-2 ring-bg" /> : null}
-      </Link>
+      <FlagsMenu openFlags={openFlags} />
     </div>
   );
 }

@@ -177,3 +177,22 @@ describe("batched queries", () => {
     expect(row.captured_at).not.toBeNull();
   });
 });
+
+describe("GET /api/flags (bell menu)", () => {
+  it("needs a staff session", async () => {
+    const { GET } = await import("@/app/api/flags/route");
+    expect((await GET(new Request("http://localhost/api/flags"))).status).toBe(401);
+  });
+
+  it("lists the newest open flags with the total open", async () => {
+    const { GET } = await import("@/app/api/flags/route");
+    await weigh(DEMO_TAGS.lurie, 3.05);
+    await weigh(DEMO_TAGS.lurie, 4.1); // far off the kept weight: held and flagged
+    const res = await GET(new Request("http://localhost/api/flags?limit=1", { headers: { cookie: await staffCookieHeader("assistant") } }));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { flags: { kind: string; pet_name: string | null }[]; total: number };
+    expect(body.flags.length).toBeLessThanOrEqual(1);
+    expect(body.total).toBe((await listFlags("open")).length);
+    expect(body.total).toBeGreaterThan(0);
+  });
+});
